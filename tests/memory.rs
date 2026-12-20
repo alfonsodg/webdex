@@ -21,6 +21,7 @@ fn own_process_has_resident_memory() {
 fn peak_is_never_below_the_current_rss() {
     let pid = std::process::id();
     assert!(process_peak_bytes(pid) >= process_rss_bytes(pid));
+    assert!(tree_peak_bytes(pid) >= process_peak_bytes(pid));
     assert!(tree_peak_bytes(pid) >= tree_rss_bytes(pid));
 }
 

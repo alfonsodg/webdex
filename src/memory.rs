@@ -7,38 +7,26 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-/// Size of a memory page in bytes.
-fn page_size() -> u64 {
-    // SAFETY: sysconf only reads a system constant and has no preconditions.
-    let value = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    if value > 0 { value as u64 } else { 4096 }
+/// Reads one kilobyte field of `/proc/<pid>/status`, such as `VmRSS:`.
+fn status_kilobytes(pid: u32, field: &str) -> Option<u64> {
+    let status = fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
+    status
+        .lines()
+        .find_map(|line| line.strip_prefix(field))
+        .and_then(|value| value.split_whitespace().next())
+        .and_then(|value| value.parse::<u64>().ok())
 }
 
 /// Resident set size of one process, in bytes. Returns 0 when the process is gone.
 pub fn process_rss_bytes(pid: u32) -> u64 {
-    let Ok(content) = fs::read_to_string(format!("/proc/{pid}/statm")) else {
-        return 0;
-    };
-    content
-        .split_whitespace()
-        .nth(1)
-        .and_then(|pages| pages.parse::<u64>().ok())
-        .map_or(0, |pages| pages * page_size())
+    status_kilobytes(pid, "VmRSS:").map_or(0, |kilobytes| kilobytes * 1024)
 }
 
 /// Highest resident set size one process reached, in bytes. The kernel keeps
 /// this high-water mark, so a process that grows and exits between two samples
 /// is still measured correctly.
 pub fn process_peak_bytes(pid: u32) -> u64 {
-    let Ok(status) = fs::read_to_string(format!("/proc/{pid}/status")) else {
-        return 0;
-    };
-    status
-        .lines()
-        .find_map(|line| line.strip_prefix("VmHWM:"))
-        .and_then(|value| value.split_whitespace().next())
-        .and_then(|value| value.parse::<u64>().ok())
-        .map_or(0, |kilobytes| kilobytes * 1024)
+    status_kilobytes(pid, "VmHWM:").map_or(0, |kilobytes| kilobytes * 1024)
 }
 
 /// Direct children of a process, read from `/proc/<pid>/task/<tid>/children`.

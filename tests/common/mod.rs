@@ -225,8 +225,11 @@ fn serve_cdp(stream: TcpStream, handler: CdpHandler) {
             .unwrap_or(serde_json::Value::Null);
         let result = handler(method, &params);
         let reply = match result.get("__error").and_then(serde_json::Value::as_str) {
-            Some(message) => json!({ "id": id, "error": { "code": -32000, "message": message } }),
-            None => json!({ "id": id, "result": result }),
+            Some(message) => serde_json::json!({
+                "id": id,
+                "error": { "code": -32000, "message": message }
+            }),
+            None => serde_json::json!({ "id": id, "result": result }),
         };
         if socket
             .send(tungstenite::Message::Text(reply.to_string().into()))

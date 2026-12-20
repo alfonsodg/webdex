@@ -1,5 +1,14 @@
 # Failure strategy: the pages that do not load
 
+| | |
+|---|---|
+| **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
+| **Version** | v0.1.0 |
+| **Created** | 2026-12-20 |
+| **Updated** | 2026-12-20 06:30 |
+| **Author** | Alfonso de la Guarda Reyes |
+| **Location** | `docs/FAILURE_STRATEGY.md` |
+
 A corpus run ends with three kinds of page: the ones that pass, the ones that
 fail on similarity, and the ones that never produced a comparable document.
 This document says how the third kind is identified, classified and resolved,
@@ -102,3 +111,22 @@ and the error for each one. Measurement problems and corpus exclusions are
 tracked in the issue that owns the corpus. A page is only removed from a corpus
 file with a note in the file and a comment in the issue, so the figures stay
 comparable between runs.
+
+## Glossary
+
+| Term | Definition |
+| --- | --- |
+| Reason | The sentence a corpus report writes for a page that is not a pass; it ends with what the engine printed while it failed |
+| Diagnostics | The last lines of an engine's standard error, flattened to one line of at most 300 characters and appended to the reason |
+| Reference error | A page the reference engine could not read, so there is nothing to compare against; it is excluded, never counted as an engine failure |
+| Engine error | A page the engine under test could not turn into a comparable document |
+| Exclusion | Removing a page from a corpus file, with a note in the file and a comment in the issue that owns the corpus |
+| Bot wall | A page that refuses the client instead of showing the content; a challenge page |
+| Interstitial | A short page shown on the way to the real one, such as a redirect stub or a "please wait" notice |
+| Redirect stub | A page whose only job is to send the browser somewhere else, for example with a meta refresh |
+| Engine defect | A failure caused by the engine itself, as opposed to the site, the network or the measurement |
+| Fork issue | The record of an engine defect in the fork's own issue tracker, with the URL, the build, the command and the error |
+| Name not resolved | The host could not turn the site's name into an address, so no client can reach it |
+| Certificate name mismatch | The site presents a certificate issued for another name, or the name resolves to the wrong address |
+| TLS handshake | The first exchange that sets up an encrypted connection; a server that closes it refuses the client before any page is sent |
+| Re-measure | Running the corpus again after a fix or an exclusion, twice, before treating a change in the figures as real |

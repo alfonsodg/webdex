@@ -207,7 +207,10 @@ fn read_side(
     }
     let text = extract::to_comparable_text(&output.content.html);
     if text.trim().is_empty() {
-        return Err(format!("the engine returned no visible text{}", diagnostics(&output)));
+        return Err(format!(
+            "the engine returned no visible text{}",
+            diagnostics(&output)
+        ));
     }
     Ok(Side {
         text: normalize(&text),

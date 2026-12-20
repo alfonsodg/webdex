@@ -1,0 +1,71 @@
+//! Memory sampling and the budget kill.
+
+use std::os::unix::process::CommandExt;
+use std::process::Command;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use webdex::memory::{process_rss_bytes, tree_rss_bytes, Watch};
+
+#[test]
+fn own_process_has_resident_memory() {
+    let pid = std::process::id();
+    let own = process_rss_bytes(pid);
+    assert!(own > 0, "own RSS was {own}");
+    assert!(tree_rss_bytes(pid) >= own);
+}
+
+#[test]
+fn unknown_process_reports_zero() {
+    assert_eq!(process_rss_bytes(u32::MAX), 0);
+    assert_eq!(tree_rss_bytes(u32::MAX), 0);
+}
+
+#[test]
+fn tiny_budget_kills_the_process_group() {
+    let mut child = Command::new("sh")
+        .arg("-c")
+        .arg("sleep 30")
+        .process_group(0)
+        .spawn()
+        .expect("spawn sleep");
+    let pid = child.id();
+    let watch = Watch::start(pid, pid as i32, 1024, Duration::from_millis(10));
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !watch.budget_exceeded() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(10));
+    }
+
+    assert!(
+        watch.budget_exceeded(),
+        "budget was never reported as exceeded"
+    );
+    let status = child.wait().expect("wait for the killed child");
+    assert!(!status.success(), "the child should have been killed");
+    let peak = watch.stop();
+    assert!(peak > 0, "peak was {peak}");
+}
+
+#[test]
+fn generous_budget_leaves_the_process_alone() {
+    let mut child = Command::new("sh")
+        .arg("-c")
+        .arg("sleep 1")
+        .process_group(0)
+        .spawn()
+        .expect("spawn sleep");
+    let pid = child.id();
+    let watch = Watch::start(
+        pid,
+        pid as i32,
+        512 * 1024 * 1024,
+        Duration::from_millis(10),
+    );
+
+    let status = child.wait().expect("wait for the child");
+    assert!(status.success());
+    assert!(!watch.budget_exceeded());
+    assert!(watch.peak_bytes() > 0, "peak was 0");
+    watch.stop();
+}

@@ -208,6 +208,40 @@ fn a_challenge_page_is_an_engine_error() {
 }
 
 #[test]
+fn a_non_zero_exit_is_an_engine_error() {
+    let reader = ScriptedReader::new(|engine, _url| match engine {
+        Engine::Obscura => {
+            let mut attempt = output(REFERENCE_HTML, 20, 30);
+            attempt.exit_code = Some(9);
+            Ok(attempt)
+        }
+        _ => Ok(output(REFERENCE_HTML, 30, 40)),
+    });
+    let options = CorpusOptions {
+        engine: Engine::Obscura,
+        reference: Engine::Chrome,
+        threshold: 0.95,
+        budget_bytes: 512 * 1024 * 1024,
+    };
+
+    let report = corpus::run(
+        &urls(&["https://example.test/page"]),
+        &options,
+        &Config::default(),
+        &reader,
+    );
+
+    assert_eq!(report.results[0].status, PageStatus::EngineError);
+    assert!(
+        report.results[0]
+            .reason
+            .as_deref()
+            .unwrap_or_default()
+            .contains("exited with code 9")
+    );
+}
+
+#[test]
 fn medians_come_from_the_middle_page() {
     let reader = ScriptedReader::new(|engine, url| {
         let (peak, ms) = match url {

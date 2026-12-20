@@ -190,10 +190,10 @@ fn read_side(
     if let Some(message) = output.error {
         return Err(message);
     }
-    if let Some(code) = output.exit_code {
-        if code != 0 {
-            return Err(format!("the engine exited with code {code}"));
-        }
+    if let Some(code) = output.exit_code
+        && code != 0
+    {
+        return Err(format!("the engine exited with code {code}"));
     }
     if is_challenge(&output.content.html) {
         return Err("the engine returned a bot challenge page".to_string());

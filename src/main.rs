@@ -5,8 +5,9 @@ use serde_json::{Value, json};
 
 use webdex::classify::Engine;
 use webdex::config::Config;
+use webdex::corpus::{self, CorpusOptions};
 use webdex::engines;
-use webdex::router::{self, OutputFormat, ReadRequest};
+use webdex::router::{self, OutputFormat, ReadRequest, RealReader};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -43,6 +44,27 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Compare an engine with a reference engine on a list of pages.
+    Corpus {
+        /// File with one URL per line; `#` starts a comment.
+        #[arg(long, default_value = "corpus/urls.txt")]
+        file: String,
+        /// Engine under test.
+        #[arg(long, default_value = "obscura")]
+        engine: String,
+        /// Engine the pages are compared with.
+        #[arg(long, default_value = "chrome")]
+        reference: String,
+        /// Similarity a page must reach to pass.
+        #[arg(long, default_value_t = 0.95)]
+        threshold: f64,
+        /// Memory budget per page, in megabytes.
+        #[arg(long)]
+        max_memory_mb: Option<u64>,
+        /// Where to write the JSON report; standard output when omitted.
+        #[arg(long)]
+        report: Option<String>,
+    },
 }
 
 fn main() {
@@ -57,6 +79,22 @@ fn main() {
         } => read_command(&cfg, url, engine, format, max_memory_mb),
         Command::Mcp => mcp_command(cfg),
         Command::Engines { json } => engines_command(&cfg, json),
+        Command::Corpus {
+            file,
+            engine,
+            reference,
+            threshold,
+            max_memory_mb,
+            report,
+        } => corpus_command(
+            &cfg,
+            file,
+            engine,
+            reference,
+            threshold,
+            max_memory_mb,
+            report,
+        ),
     };
     std::process::exit(code);
 }
@@ -163,6 +201,69 @@ fn engines_command(cfg: &Config, as_json: bool) -> i32 {
                 .unwrap_or_else(|| entry["program"].as_str().unwrap_or_default());
             println!("{engine:<12} {state:<10} {location}");
         }
+    }
+    0
+}
+
+#[allow(clippy::too_many_arguments)]
+fn corpus_command(
+    cfg: &Config,
+    file: String,
+    engine: String,
+    reference: String,
+    threshold: f64,
+    max_memory_mb: Option<u64>,
+    report: Option<String>,
+) -> i32 {
+    let Some(engine) = Engine::parse(&engine) else {
+        eprintln!("webdex: unknown engine '{engine}'");
+        return 2;
+    };
+    let Some(reference) = Engine::parse(&reference) else {
+        eprintln!("webdex: unknown reference engine '{reference}'");
+        return 2;
+    };
+    let content = match std::fs::read_to_string(&file) {
+        Ok(content) => content,
+        Err(error) => {
+            eprintln!("webdex: cannot read {file}: {error}");
+            return 2;
+        }
+    };
+    let urls = corpus::read_urls(&content);
+    if urls.is_empty() {
+        eprintln!("webdex: {file} has no URLs");
+        return 2;
+    }
+
+    let options = CorpusOptions {
+        engine,
+        reference,
+        threshold,
+        budget_bytes: max_memory_mb
+            .map(|megabytes| megabytes.saturating_mul(1024 * 1024))
+            .unwrap_or(corpus::DEFAULT_BUDGET_MB * 1024 * 1024),
+    };
+    let result = corpus::run(&urls, &options, cfg, &RealReader);
+    eprintln!(
+        "webdex: {} pages, {} compared, {} passed, {} failed, {} excluded, pass rate {:.1}%",
+        result.pages,
+        result.compared,
+        result.passed,
+        result.failed,
+        result.excluded,
+        result.pass_rate * 100.0
+    );
+
+    let json = serde_json::to_string_pretty(&result).unwrap_or_default();
+    match report {
+        Some(path) => {
+            if let Err(error) = std::fs::write(&path, &json) {
+                eprintln!("webdex: cannot write {path}: {error}");
+                return 1;
+            }
+        }
+        None => println!("{json}"),
     }
     0
 }

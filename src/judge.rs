@@ -18,6 +18,14 @@ const CHALLENGE_MARKERS: [&str; 6] = [
     "enable javascript and cookies to continue",
 ];
 
+/// Whether a rendered document is a bot challenge page.
+pub fn is_challenge(html: &str) -> bool {
+    let lower = html.to_ascii_lowercase();
+    CHALLENGE_MARKERS
+        .iter()
+        .any(|marker| lower.contains(marker))
+}
+
 /// Decides whether an attempt produced a usable page.
 pub fn judge(
     output: &AttemptOutput,
@@ -57,11 +65,7 @@ pub fn judge(
         };
         return (AttemptStatus::Unusable, Some(detail));
     }
-    let lower = html.to_ascii_lowercase();
-    if CHALLENGE_MARKERS
-        .iter()
-        .any(|marker| lower.contains(marker))
-    {
+    if is_challenge(html) {
         return (
             AttemptStatus::Unusable,
             Some("the engine returned a bot challenge page".to_string()),

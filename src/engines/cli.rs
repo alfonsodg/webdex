@@ -52,7 +52,10 @@ pub fn read_chrome(url: &str, cfg: &Config, budget_bytes: u64) -> Result<Attempt
         .arg("--disable-gpu")
         .arg(format!("--user-data-dir={}", profile.display()))
         .arg(format!("--window-size={CHROME_WINDOW}"))
-        .arg(format!("--virtual-time-budget={}", cfg.chrome_virtual_time_ms))
+        .arg(format!(
+            "--virtual-time-budget={}",
+            cfg.chrome_virtual_time_ms
+        ))
         .arg("--dump-dom")
         .arg(url);
     for extra in &cfg.chrome_args {

@@ -16,6 +16,10 @@ const WATCH_INTERVAL: Duration = Duration::from_millis(25);
 const MAX_CAPTURE_BYTES: usize = 32 * 1024 * 1024;
 /// How long to wait for the output readers once the process group is gone.
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
+/// How many times to retry a program that answers "text file busy".
+const SPAWN_RETRIES: usize = 25;
+/// Pause between those retries.
+const SPAWN_RETRY_DELAY: Duration = Duration::from_millis(20);
 
 /// A command to run as a child process.
 #[derive(Debug, Clone, Default)]
@@ -102,10 +106,7 @@ impl Monitored {
         }
         command.process_group(0);
 
-        let mut child = command.spawn().map_err(|error| Error::Engine {
-            engine: spec.program.clone(),
-            message: format!("cannot start the program: {error}"),
-        })?;
+        let mut child = spawn_with_retries(&mut command, &spec.program)?;
         let pid = child.id();
 
         let (stdout_sender, stdout_lines) = channel();
@@ -204,6 +205,30 @@ impl Monitored {
 /// Runs a command to completion under a memory budget and a time limit.
 pub fn run(spec: &CommandSpec, budget_bytes: u64, timeout: Duration) -> Result<RunOutcome, Error> {
     Monitored::spawn(spec, budget_bytes)?.finish(timeout)
+}
+
+/// Starts the program, retrying while the operating system answers "text file
+/// busy". That happens when something still holds the file open for writing,
+/// for example a process that is replacing the binary.
+fn spawn_with_retries(command: &mut Command, program: &str) -> Result<Child, Error> {
+    let mut retries = 0;
+    loop {
+        match command.spawn() {
+            Ok(child) => return Ok(child),
+            Err(error)
+                if error.raw_os_error() == Some(libc::ETXTBSY) && retries < SPAWN_RETRIES =>
+            {
+                retries += 1;
+                thread::sleep(SPAWN_RETRY_DELAY);
+            }
+            Err(error) => {
+                return Err(Error::Engine {
+                    engine: program.to_string(),
+                    message: format!("cannot start the program: {error}"),
+                });
+            }
+        }
+    }
 }
 
 /// Reads one stream to its end, keeping at most [`MAX_CAPTURE_BYTES`] and

@@ -36,6 +36,27 @@ fn missing_program_is_an_error() {
 }
 
 #[test]
+fn retries_while_the_program_is_busy() {
+    let tmp = TempDir::new("webdex-runner");
+    let script = write_script(tmp.path(), "busy.sh", "echo ready");
+    let holder = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&script)
+        .expect("open the script for writing");
+    let releaser = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        drop(holder);
+    });
+    let spec = CommandSpec::new(script.to_string_lossy().into_owned());
+
+    let outcome = run(&spec, GENEROUS, Duration::from_secs(20)).expect("run once it is free");
+
+    assert_eq!(outcome.exit_code, Some(0));
+    assert!(outcome.stdout.contains("ready"));
+    releaser.join().expect("releaser");
+}
+
+#[test]
 fn non_zero_exit_is_reported() {
     let tmp = TempDir::new("webdex-runner");
     let script = write_script(tmp.path(), "fail.sh", "echo partial\necho boom >&2\nexit 3");

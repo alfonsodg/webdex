@@ -17,7 +17,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-19 |
-| **Updated** | 2026-12-20 09:40 |
+| **Updated** | 2026-12-20 09:39 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `README.md` |
 
@@ -76,7 +76,7 @@ From a release package (a static Linux binary for `x86_64`):
 
 ```bash
 # Debian and derivatives
-sudo dpkg -i webdex_0.1.0_amd64.deb
+sudo dpkg -i webdex_0.1.0-1_amd64.deb
 
 # Fedora, RHEL and derivatives
 sudo rpm -i webdex-0.1.0-1.x86_64.rpm

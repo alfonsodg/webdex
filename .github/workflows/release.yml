@@ -70,7 +70,8 @@ jobs:
           set -euo pipefail
           extra=""
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then extra="--prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          mapfile -t assets < <(find dist -maxdepth 1 -type f | sort)
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
             --title "$GITHUB_REF_NAME" --generate-notes $extra
 
       - name: Upload the packages for inspection

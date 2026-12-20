@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 06:37 |
+| **Updated** | 2026-12-20 09:18 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/INSTALL.md` |
 
@@ -14,6 +14,28 @@ the four headless engines it drives, and how to check that everything works. The
 settings it mentions are described in full in
 [CONFIGURATION.md](./CONFIGURATION.md); what each engine can and cannot do is in
 [ENGINES.md](./ENGINES.md).
+
+## Install from a package
+
+In plain words: a release gives you a ready binary, so you do not need a Rust
+toolchain. Every release carries three packages for Linux `x86_64` and a
+checksum for the tarball.
+
+| Package | Install it with |
+| --- | --- |
+| `webdex_<version>_amd64.deb` | `sudo dpkg -i webdex_<version>_amd64.deb` |
+| `webdex-<version>-1.x86_64.rpm` | `sudo rpm -i webdex-<version>-1.x86_64.rpm` |
+| `webdex-<version>-x86_64-unknown-linux-musl.tar.gz` | unpack it and put `webdex` in your `PATH` |
+
+The binary is static: it needs no shared library and no runtime. Verify the
+tarball before unpacking it:
+
+```bash
+sha256sum -c webdex-<version>-x86_64-unknown-linux-musl.tar.gz.sha256
+```
+
+The engines are separate programs and are not inside the packages; see
+[Install the engines](#install-the-engines).
 
 ## Prerequisites
 

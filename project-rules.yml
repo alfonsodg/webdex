@@ -1,0 +1,123 @@
+# Reglas del proyecto webdex. La fuente es este archivo; el AGENTS.md local se
+# genera con scripts/generate-project-agents.py y nunca se edita a mano.
+version: 1
+
+project: webdex
+coordination_repo: alfonsodg/webdex
+owners: [alfonsodg]
+reviewers: [alfonsodg]
+
+identity:
+  mode: user-only
+  pool: provisioned
+  roles:
+    coder: { scope: "rama del issue", may_approve: false }
+    reviewer: { scope: "solo lectura", may_approve: true }
+    tester: { scope: "host de pruebas indicado en INFRA.md", may_approve: false }
+    docs: { scope: "rama del issue", may_approve: false }
+
+branches:
+  default_target: main
+  proveedor: none
+  protected: [main]
+  required_jobs: [fmt, clippy, test]
+  green_definition: "GitHub Actions en verde (fmt, clippy, test) sobre el commit"
+
+environments:
+  test: { deploy: [tester], approval: none }
+
+services:
+  router: { access: { coder: write, tester: write, reviewer: read, docs: read } }
+  mcp: { access: { coder: write, tester: write, reviewer: read, docs: read } }
+  engines: { access: { coder: read, tester: write, reviewer: read, docs: read } }
+
+secrets:
+  names: []
+  store: "ninguno: el proyecto no usa credenciales ni tokens"
+
+models:
+  allowed: [minimax/MiniMax-M4]
+  budget_usd_per_session: 2
+  mcp: [context7, sequential-thinking, memory]
+
+validation:
+  lint: cargo fmt --check && cargo clippy --all-targets -- -D warnings
+  test: cargo test
+  build: cargo build --release
+
+domain:
+  kind: software
+  structure: "repositorio único de un binario Rust: src/ con el enrutador, los motores y el servidor MCP; tests/ de integración; docs/"
+  deployment: "sin despliegue: es una herramienta de línea de comandos y un servidor MCP local; las pruebas y mediciones se ejecutan en el host de pruebas indicado en INFRA.md"
+  operations: "issues en GitHub, una rama por issue y pull request a main con GitHub Actions en verde"
+  overrides:
+    - rule: "cadena de ramas develop → qa → main y promoción a qa y prod"
+      scope: structure
+      justification: "proyecto abierto en GitHub con main única, acordado con el usuario al crear el proyecto"
+      approved_by: alfonsodg
+      approved_on: 2026-12-19
+    - rule: "despliegue a dev, qa y prod con aprobación del usuario"
+      scope: deployment
+      justification: "el proyecto no se despliega: es un binario local que solo se valida en el host de pruebas"
+      approved_by: alfonsodg
+      approved_on: 2026-12-19
+
+stack:
+  language: rust
+  runtime: rustc 1.100.1
+  package_manager: cargo 1.100.1
+  components:
+    rust: "1.100.1"
+    cargo: "1.100.1"
+    clap: "4.6.10"
+    serde: "1.0.230"
+    serde_json: "1.0.157"
+    tokio: "1.54.2"
+    tokio-tungstenite: "0.30.0"
+    rmcp: "3.16.0"
+    schemars: "1.2.3"
+    ureq: "3.6.0"
+    html2text: "0.17.4"
+    rust-url: "2.5.9"
+  baseline: latest_stable
+  versions: { rust: "1.100.1", cargo: "1.100.1" }
+
+maintenance:
+  owner: alfonsodg
+  dependency_cadence: "mensual, primer sábado"
+  security_patches:
+    sla: "7 días desde la alerta"
+    requires_user_approval: false
+  major_upgrade_window: { opens: "2027-01-05", closes: "2027-01-19" }
+
+code_policy:
+  file_limits: { soft: 300, hard: 500 }
+  linters: [rustfmt, clippy, markdownlint]
+  commit_convention: "Conventional Commits con referencia al issue"
+  coverage_minimum: 70
+  review_rules: "pull request revisado por el usuario; el autor no aprueba su propio pull request"
+
+data:
+  pii: false
+  production_data_local: false
+
+test_data:
+  mode: real
+  sources: ["páginas HTML reales servidas en local por los propios tests"]
+  notes: "Las pruebas no salen a internet: sirven páginas reales desde un servidor local del propio test. Los sitios públicos solo se usan en mediciones manuales."
+
+worktrees: worktrees/
+
+limits:
+  request_timeout_ms: 60000
+  retries: 1
+  pinned: {}
+  required_plugins: [context-persistence]
+
+forbidden:
+  - force-push
+  - borrar ramas
+  - subir secretos, tokens o credenciales
+  - ejecutar pruebas o mediciones en el equipo local sin autorización del usuario
+
+permissions_extend: []

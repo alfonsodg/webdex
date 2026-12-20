@@ -247,6 +247,45 @@ fn a_blocked_reference_excludes_the_page() {
 }
 
 #[test]
+fn the_comparable_text_leaves_out_link_markers() {
+    let html =
+        "<html><body><h1>Title</h1><p>alpha</p><a href=\"https://one.test\">beta</a></body></html>";
+    let text = webdex::extract::to_comparable_text(html);
+    assert!(text.contains("beta"), "{text}");
+    assert!(!text.contains('['), "{text}");
+    assert!(!text.contains("https://one.test"), "{text}");
+}
+
+// One extra link used to renumber every later marker and the whole reference
+// list, so two renderings of the same words looked different.
+#[test]
+fn an_extra_link_does_not_change_the_comparison() {
+    let with_extra_link = "<html><body><p>alpha beta gamma</p><a href=\"https://one.test\"></a><a href=\"https://two.test\">delta</a></body></html>";
+    let without =
+        "<html><body><p>alpha beta gamma</p><a href=\"https://two.test\">delta</a></body></html>";
+    let reader = ScriptedReader::new(move |engine, _url| match engine {
+        Engine::Obscura => Ok(output(with_extra_link, 20, 30)),
+        _ => Ok(output(without, 30, 40)),
+    });
+    let options = CorpusOptions {
+        engine: Engine::Obscura,
+        reference: Engine::Chrome,
+        threshold: 0.95,
+        budget_bytes: 512 * 1024 * 1024,
+    };
+
+    let report = corpus::run(
+        &urls(&["https://example.test/page"]),
+        &options,
+        &Config::default(),
+        &reader,
+    );
+
+    assert_eq!(report.results[0].status, PageStatus::Pass);
+    assert_eq!(report.results[0].similarity, 1.0);
+}
+
+#[test]
 fn a_non_zero_exit_is_an_engine_error() {
     let reader = ScriptedReader::new(|engine, _url| match engine {
         Engine::Obscura => {

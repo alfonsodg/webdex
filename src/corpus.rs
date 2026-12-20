@@ -198,7 +198,7 @@ fn read_side(
     if is_challenge(&output.content.html) {
         return Err("the engine returned a bot challenge page".to_string());
     }
-    let text = extract::to_text(&output.content.html);
+    let text = extract::to_comparable_text(&output.content.html);
     if text.trim().is_empty() {
         return Err("the engine returned no visible text".to_string());
     }

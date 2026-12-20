@@ -45,6 +45,7 @@ fn lightpanda_adapter_reads_the_dumped_html() {
     assert!(out.content.html.contains("Hello from the engine"));
     assert_eq!(out.content.title.as_deref(), Some("Engine title"));
     assert_eq!(out.exit_code, Some(0));
+    assert!(out.error.is_none(), "error was {:?}", out.error);
     assert!(
         out.stderr_tail.contains("fetch"),
         "stderr was {:?}",
@@ -113,6 +114,10 @@ fn adapter_reports_a_failing_engine() {
 
     assert_eq!(out.exit_code, Some(9));
     assert!(out.content.html.is_empty());
+    assert!(
+        out.error.is_none(),
+        "a non-zero exit is judged by the router"
+    );
     assert!(out.stderr_tail.contains("engine exploded"));
 }
 

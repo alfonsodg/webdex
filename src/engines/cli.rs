@@ -88,6 +88,7 @@ fn attempt_from(outcome: RunOutcome) -> AttemptOutput {
         timed_out: outcome.timed_out,
         exit_code: outcome.exit_code,
         stderr_tail: tail(&outcome.stderr, STDERR_TAIL_LINES),
+        error: None,
     }
 }
 

@@ -28,7 +28,9 @@ memory and elapsed time, and stops an engine that goes over the budget
    stops it and retries once with the next heavier engine.
 
 The full rules are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the engines,
-their versions and their limits are in [docs/ENGINES.md](docs/ENGINES.md).
+their versions and their limits are in [docs/ENGINES.md](docs/ENGINES.md); how a
+page that does not load is diagnosed and resolved is in
+[docs/FAILURE_STRATEGY.md](docs/FAILURE_STRATEGY.md).
 
 ## Build
 

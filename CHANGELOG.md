@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 09:18 |
+| **Updated** | 2026-12-20 09:56 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `CHANGELOG.md` |
 
@@ -15,7 +15,12 @@ All notable changes to webdex are recorded here. The format follows
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- **Published container image.** Every tag publishes `ghcr.io/alfonsodg/webdex:<tag>`,
+  plus `:latest` for a release tag; the Trivy scan stays non-blocking and nothing
+  is deployed. The workflow accepts a `tag` input, so the image of a tag that
+  already exists can be published without moving the tag.
 
 ## 0.1.0 — 2026-12-20
 

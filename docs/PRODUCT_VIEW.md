@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 07:41 |
+| **Updated** | 2026-12-20 09:56 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/PRODUCT_VIEW.md` |
 
@@ -152,7 +152,7 @@ reading a report — not by reading the code.
 | Probe which engines can act on a page | `webdex actions --all` runs the eleven steps against the fixture and reports each step, the verdict, the peak memory and the duration of every engine |
 | Keep a second, comparable list | `corpus/peru.txt` holds 37 active pages and `corpus/urls.txt` holds 167, and the two lists are separate files |
 | Prove the binary against the real engines | `WEBDEX_E2E=1 cargo test --test e2e` passes on the test host, and the same suite skips itself when the variable is not set |
-| Build a container image without deploying it | A tag push runs `.github/workflows/container.yml`, the image builds, the Trivy scan never blocks it, and nothing is published or started anywhere |
+| Build and publish a container image without deploying it | A tag push runs `.github/workflows/container.yml`, the image is published to `ghcr.io/alfonsodg/webdex`, the Trivy scan never blocks it, and nothing is started anywhere |
 
 ### Open milestones
 
@@ -175,7 +175,7 @@ owner for any of them; the trigger says what would make them worth revisiting.
 | Out of scope | Reason | Date to reconsider |
 | --- | --- | --- |
 | Deploying webdex as a service | The project is a local binary and a local MCP server; the project rules record that it is not deployed | Not set; revisit when the owner asks for a shared installation |
-| Publishing the container image | The pipeline builds and scans the image and publishes nothing, so there is no registry to pull from | Not set; revisit with the first request for a distributed installation |
+| Publishing the image in another registry | The image is published to the GitHub Container Registry, which is enough for a public project | Not set; revisit with a request for another registry |
 | Screenshots, PDFs and any rendering | webdex extracts text; Obscura's no-render build is enough for that and a render build costs more memory | Not set; revisit when a consumer needs an image of a page |
 | Crawling or following links | One call reads one page, which keeps the memory budget and the measurement meaningful | Not set; revisit with a consumer that needs a site, not a page |
 | Windows and macOS | Memory is sampled from `/proc` and engines are stopped by killing their process group, which is Linux behaviour | Not set; revisit only if a port is worth its cost |

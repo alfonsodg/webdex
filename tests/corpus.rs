@@ -12,8 +12,11 @@ use webdex::router::PageReader;
 const REFERENCE_HTML: &str =
     "<html><body><h1>Title</h1><p>alpha beta gamma delta epsilon zeta eta theta</p></body></html>";
 
+/// What a scripted reader answers for one engine and URL.
+type Behaviour = Box<dyn Fn(Engine, &str) -> Result<AttemptOutput, Error> + Send + Sync>;
+
 struct ScriptedReader {
-    behaviour: Box<dyn Fn(Engine, &str) -> Result<AttemptOutput, Error> + Send + Sync>,
+    behaviour: Behaviour,
 }
 
 impl ScriptedReader {

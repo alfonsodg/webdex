@@ -1,0 +1,29 @@
+[package]
+name = "webdex"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "MIT"
+description = "Router that picks the lightest headless browser engine for each page, under a memory cap"
+repository = "https://github.com/alfonsodg/webdex"
+readme = "README.md"
+keywords = ["headless", "browser", "cdp", "mcp", "scraping"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+clap = { version = "=4.6.10", features = ["derive"] }
+html2markdown = "=0.3.0"
+html2text = "=0.17.4"
+libc = "=0.2.192"
+rmcp = { version = "=3.16.0", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+schemars = "=1.2.3"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread"] }
+tungstenite = "=0.30.0"
+ureq = "=3.6.0"
+url = "=2.5.9"
+
+[profile.release]
+opt-level = 3
+strip = true

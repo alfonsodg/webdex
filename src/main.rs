@@ -1,0 +1,168 @@
+//! Command line entry point.
+
+use clap::{Parser, Subcommand};
+use serde_json::{Value, json};
+
+use webdex::classify::Engine;
+use webdex::config::Config;
+use webdex::engines;
+use webdex::router::{self, OutputFormat, ReadRequest};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "webdex",
+    version,
+    about = "Read a page with the lightest headless engine that can handle it"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Read one page and print its content.
+    Read {
+        /// Page to read, with an http or https scheme.
+        url: String,
+        /// Force one engine: tinybrowser, lightpanda, obscura or chrome.
+        #[arg(long)]
+        engine: Option<String>,
+        /// Content shape: text, markdown or json.
+        #[arg(long, default_value = "text")]
+        format: String,
+        /// Memory budget for this page, in megabytes.
+        #[arg(long)]
+        max_memory_mb: Option<u64>,
+    },
+    /// Serve the MCP protocol over stdin and stdout.
+    Mcp,
+    /// List the engines and whether their programs are installed.
+    Engines {
+        /// Print the list as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+fn main() {
+    let cli = Cli::parse();
+    let cfg = Config::from_env();
+    let code = match cli.command {
+        Command::Read {
+            url,
+            engine,
+            format,
+            max_memory_mb,
+        } => read_command(&cfg, url, engine, format, max_memory_mb),
+        Command::Mcp => mcp_command(cfg),
+        Command::Engines { json } => engines_command(&cfg, json),
+    };
+    std::process::exit(code);
+}
+
+fn read_command(
+    cfg: &Config,
+    url: String,
+    engine: Option<String>,
+    format: String,
+    max_memory_mb: Option<u64>,
+) -> i32 {
+    let engine = match engine {
+        Some(name) => match Engine::parse(&name) {
+            Some(engine) => Some(engine),
+            None => {
+                eprintln!(
+                    "webdex: unknown engine '{name}' (use tinybrowser, lightpanda, obscura or chrome)"
+                );
+                return 2;
+            }
+        },
+        None => None,
+    };
+    let format = match OutputFormat::parse(&format) {
+        Some(format) => format,
+        None => {
+            eprintln!("webdex: unknown format '{format}' (use text, markdown or json)");
+            return 2;
+        }
+    };
+    let request = ReadRequest {
+        url,
+        engine,
+        format,
+        max_memory_bytes: max_memory_mb.map(|mb| mb.saturating_mul(1024 * 1024)),
+    };
+
+    match webdex::read(&request, cfg) {
+        Ok(result) => {
+            if format == OutputFormat::Json {
+                println!("{}", router::full_json(&result));
+            } else {
+                println!("{}", result.content.trim_end());
+                eprintln!("{}", router::metadata_json(&result));
+            }
+            0
+        }
+        Err(failure) => {
+            eprintln!("{}", router::failure_json(&failure));
+            1
+        }
+    }
+}
+
+fn mcp_command(cfg: Config) -> i32 {
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("webdex: cannot start the async runtime: {error}");
+            return 1;
+        }
+    };
+    match runtime.block_on(webdex::mcp::serve_stdio(cfg)) {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("webdex: {error}");
+            1
+        }
+    }
+}
+
+fn engines_command(cfg: &Config, as_json: bool) -> i32 {
+    let entries: Vec<Value> = Engine::ALL
+        .iter()
+        .map(|engine| {
+            let resolved = engines::resolve_binary(cfg, *engine);
+            json!({
+                "engine": engine.name(),
+                "program": cfg.binary_for(*engine),
+                "installed": resolved.is_some(),
+                "path": resolved.as_ref().map(|path| path.display().to_string()),
+            })
+        })
+        .collect();
+
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&entries).unwrap_or_default()
+        );
+    } else {
+        for entry in &entries {
+            let state = if entry["installed"] == json!(true) {
+                "installed"
+            } else {
+                "not found"
+            };
+            let engine = entry["engine"].as_str().unwrap_or_default();
+            let location = entry["path"]
+                .as_str()
+                .unwrap_or_else(|| entry["program"].as_str().unwrap_or_default());
+            println!("{engine:<12} {state:<10} {location}");
+        }
+    }
+    0
+}

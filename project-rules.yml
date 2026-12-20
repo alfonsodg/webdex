@@ -79,6 +79,10 @@ stack:
     ureq: "3.6.0"
     html2text: "0.17.4"
     rust-url: "2.5.9"
+    tinybrowser: "0.0.24"
+    lightpanda: "1.0.10"
+    obscura: "0.2.9"
+    chrome-headless-shell: "159.0.8154.112"
   baseline: latest_stable
   versions: { rust: "1.100.1", cargo: "1.100.1" }
 

@@ -1,0 +1,60 @@
+# The build context must carry the manifest, the lock file and src/ — nothing
+# else. A context with history, tests or secrets is slower on every build and
+# can leak files into an image layer.
+
+# Version control
+.git/
+.gitignore
+.github/
+
+# Environment files and secrets — never in an image
+.env*
+INFRA.md
+REMOTE.md
+
+# Agent context and its source — never in an image
+AGENTS.md
+.AGENTS.md
+project-rules.yml
+.kiro/
+.claude/
+.cursor/
+.copilot/
+.github/copilot*.md
+
+# Build output
+target/
+debug/
+dist/
+build/
+
+# Other ecosystems' artifacts, kept out of a shared scaffold
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Tests, fixtures and scratch space
+tests/
+test/
+corpus/
+worktrees/
+*_test.go
+*.test.js
+*.spec.ts
+
+# Docs — README.md is the one file the build needs
+docs/
+*.md
+!README.md
+
+# Container files
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Editor state
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,236 @@
+# Corpus de páginas reales para comparar un motor con Chrome.
+# Una URL por línea; `#` empieza un comentario. La lista no cambia sin un
+# comentario en el issue #2, para que las cifras sigan siendo comparables.
+# Se eligieron páginas públicas de documentación, noticias, enciclopedias,
+# instituciones, tiendas, comunidades, proyectos, ciencia, finanzas, ocio y
+# utilidades, evitando las que bloquean de forma sistemática a los centros de
+# datos. Las que resulten bloqueadas en la línea base se retiran con una nota.
+
+# Documentación y referencia técnica (39)
+https://docs.python.org/3/
+https://docs.python.org/3/library/asyncio.html
+https://doc.rust-lang.org/book/
+https://doc.rust-lang.org/std/
+https://docs.rs/
+https://crates.io/
+https://developer.mozilla.org/en-US/docs/Web/HTML
+https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide
+https://developer.mozilla.org/en-US/docs/Web/CSS
+https://kubernetes.io/docs/home/
+https://docs.docker.com/
+https://www.postgresql.org/docs/current/
+https://dev.mysql.com/doc/
+https://docs.djangoproject.com/en/stable/
+https://flask.palletsprojects.com/en/stable/
+https://expressjs.com/en/starter/installing.html
+https://react.dev/learn
+https://vuejs.org/guide/introduction.html
+https://angular.io/guide/quickstart
+https://svelte.dev/docs
+https://docs.github.com/en
+https://git-scm.com/doc
+https://www.gnu.org/software/bash/manual/bash.html
+https://man7.org/linux/man-pages/
+https://pypi.org/
+https://rubygems.org/
+https://packagist.org/
+https://go.dev/doc/
+https://docs.oracle.com/en/java/javase/21/
+https://learn.microsoft.com/en-us/
+https://developer.apple.com/documentation/
+https://cloud.google.com/docs
+https://docs.aws.amazon.com/
+https://learn.microsoft.com/en-us/azure/
+https://docs.gitlab.com/
+https://www.typescriptlang.org/docs/
+https://tailwindcss.com/docs/installation
+https://getbootstrap.com/docs/5.3/getting-started/introduction/
+https://html.spec.whatwg.org/multipage/
+
+# Noticias (17)
+https://www.bbc.com/news
+https://www.bbc.com/news/world
+https://www.npr.org/
+https://www.theguardian.com/international
+https://www.aljazeera.com/
+https://www.dw.com/en/
+https://www.france24.com/en/
+https://www.euronews.com/
+https://news.ycombinator.com/
+https://www.theverge.com/
+https://arstechnica.com/
+https://www.wired.com/
+https://techcrunch.com/
+https://www.engadget.com/
+https://www.cnet.com/
+https://www.zdnet.com/
+https://www.theregister.com/
+
+# Enciclopedias y diccionarios (10)
+https://en.wikipedia.org/wiki/Main_Page
+https://en.wikipedia.org/wiki/Rust_(programming_language)
+https://en.wikipedia.org/wiki/Web_browser
+https://es.wikipedia.org/wiki/Wikipedia:Portada
+https://de.wikipedia.org/wiki/Wikipedia:Hauptseite
+https://fr.wikipedia.org/wiki/Wikip%C3%A9dia:Accueil_principal
+https://en.wikipedia.org/wiki/Headless_browser
+https://en.wikipedia.org/wiki/Chrome_DevTools_Protocol
+https://dictionary.cambridge.org/
+https://www.wiktionary.org/
+
+# Gobiernos e instituciones (18)
+https://www.usa.gov/
+https://www.whitehouse.gov/
+https://european-union.europa.eu/index_en
+https://ec.europa.eu/info/index_en
+https://www.gov.uk/
+https://www.canada.ca/en.html
+https://www.australia.gov.au/
+https://www.who.int/
+https://www.un.org/en/
+https://www.worldbank.org/en/home
+https://www.imf.org/en/Home
+https://www.nasa.gov/
+https://www.noaa.gov/
+https://www.cdc.gov/
+https://www.nih.gov/
+https://www.fda.gov/
+https://www.sec.gov/
+https://www.ecb.europa.eu/home/html/index.en.html
+
+# Compras (12)
+https://www.ebay.com/
+https://www.walmart.com/
+https://www.target.com/
+https://www.ikea.com/us/en/
+https://www.zara.com/us/
+https://www2.hm.com/en_us/index.html
+https://www.decathlon.com/
+https://www.fnac.com/
+https://www.elcorteingles.es/
+https://www.mercadolibre.com/
+https://www.alibaba.com/
+https://www.aliexpress.com/
+
+# Foros y comunidades (15)
+https://github.com/
+https://github.com/rust-lang/rust
+https://gitlab.com/
+https://bitbucket.org/
+https://sourceforge.net/
+https://dev.to/
+https://hashnode.com/
+https://www.discourse.org/
+https://archlinux.org/
+https://wiki.archlinux.org/
+https://www.debian.org/
+https://ubuntu.com/
+https://fedoraproject.org/
+https://www.kernel.org/
+https://www.python.org/
+
+# Proyectos y organismos (19)
+https://www.rust-lang.org/
+https://nodejs.org/en
+https://www.php.net/
+https://www.ruby-lang.org/en
+https://go.dev/
+https://www.java.com/en/
+https://www.oracle.com/
+https://www.ibm.com/
+https://www.intel.com/
+https://www.nvidia.com/en-us/
+https://www.mozilla.org/en-US/
+https://www.chromium.org/
+https://webkit.org/
+https://servo.org/
+https://v8.dev/
+https://web.dev/
+https://developer.chrome.com/docs
+https://www.w3.org/
+https://www.rfc-editor.org/
+
+# Educación y ciencia (16)
+https://www.coursera.org/
+https://www.edx.org/
+https://ocw.mit.edu/
+https://www.khanacademy.org/
+https://www.duolingo.com/
+https://www.nature.com/
+https://arxiv.org/
+https://pubmed.ncbi.nlm.nih.gov/
+https://www.ncbi.nlm.nih.gov/
+https://plos.org/
+https://www.frontiersin.org/
+https://www.mdpi.com/
+https://www.jstor.org/
+https://www.springer.com/
+https://www.ieee.org/
+https://www.nationalgeographic.com/
+
+# Finanzas (6)
+https://www.investing.com/
+https://finance.yahoo.com/
+https://www.bloomberg.com/
+https://www.cnbc.com/
+https://www.xe.com/
+https://www.timeanddate.com/
+
+# Deportes y entretenimiento (7)
+https://www.espn.com/
+https://www.fifa.com/
+https://www.imdb.com/
+https://www.rottentomatoes.com/
+https://www.ign.com/
+https://store.steampowered.com/
+https://www.lonelyplanet.com/
+
+# Viajes y utilidades (8)
+https://www.booking.com/
+https://www.openstreetmap.org/
+https://www.weather.gov/
+https://wttr.in/
+https://www.calculator.net/
+https://www.worldtimebuddy.com/
+https://example.com/
+https://www.iana.org/
+
+# ---------------------------------------------------------------------------
+# Retiradas el 2026-12-20: el motor de referencia (Chrome headless shell) no
+# pudo leer estas 33 páginas en ninguna de las tres pasadas de la
+# línea base hechas desde el host de pruebas (2026-12-19 y 2026-12-20), así
+# que nunca se compararon. Se dejan aquí como registro; para volver a medir
+# una, quita el `#` de su línea. El motivo es el que dio el arnés:
+# https://www.npmjs.com/ — reference: the engine returned a bot challenge page
+# https://www.reuters.com/ — reference: the engine returned a bot challenge page
+# https://apnews.com/ — reference: the engine returned a bot challenge page
+# https://slashdot.org/ — reference: the engine returned a bot challenge page
+# https://www.britannica.com/ — reference: the engine returned a bot challenge page
+# https://www.britannica.com/technology/browser — reference: the engine returned a bot challenge page
+# https://www.merriam-webster.com/ — reference: the engine returned a bot challenge page
+# https://www.etymonline.com/ — reference: the engine returned a bot challenge page
+# https://www.collinsdictionary.com/ — reference: the engine returned a bot challenge page
+# https://www.oecd.org/ — reference: the engine returned a bot challenge page
+# https://www.federalreserve.gov/ — reference: the engine returned a bot challenge page
+# https://www.etsy.com/ — reference: the engine returned a bot challenge page
+# https://www.bestbuy.com/ — reference: the engine hit the time limit
+# https://www.mediamarkt.de/ — reference: the engine returned a bot challenge page
+# https://stackoverflow.com/questions — reference: the engine returned a bot challenge page
+# https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array — reference: the engine returned a bot challenge page
+# https://stackexchange.com/ — reference: the engine returned a bot challenge page
+# https://medium.com/ — reference: the engine returned a bot challenge page
+# https://forum.ubuntu.com/ — reference: the engine exited with code 1
+# https://www.amd.com/en — reference: the engine exited with code 1
+# https://www.science.org/ — reference: the engine returned a bot challenge page
+# https://www.biorxiv.org/ — reference: the engine returned a bot challenge page
+# https://www.sciencedirect.com/ — reference: the engine returned a bot challenge page
+# https://www.acm.org/ — reference: the engine returned a bot challenge page
+# https://www.marketwatch.com/ — reference: the engine returned a bot challenge page
+# https://www.ft.com/ — reference: the engine returned a bot challenge page
+# https://www.wsj.com/ — reference: the engine returned a bot challenge page
+# https://www.reuters.com/markets/ — reference: the engine returned a bot challenge page
+# https://olympics.com/en/ — reference: the engine exited with code 1
+# https://www.metacritic.com/ — reference: the engine returned a bot challenge page
+# https://www.gamespot.com/ — reference: the engine returned a bot challenge page
+# https://www.airbnb.com/ — reference: the engine returned a bot challenge page
+# https://www.tripadvisor.com/ — reference: the engine returned a bot challenge page

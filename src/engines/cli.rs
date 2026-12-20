@@ -12,6 +12,9 @@ use crate::runner::{self, CommandSpec, RunOutcome};
 
 /// Number of diagnostic lines kept for the report.
 const STDERR_TAIL_LINES: usize = 20;
+/// Chrome's window, the same 1280x720 CSS viewport Obscura uses by default, so
+/// both engines lay the page out at the same size.
+const CHROME_WINDOW: &str = "1280,720";
 
 /// `lightpanda fetch <url> --dump html`
 pub fn read_lightpanda(url: &str, cfg: &Config, budget_bytes: u64) -> Result<AttemptOutput, Error> {
@@ -48,7 +51,11 @@ pub fn read_chrome(url: &str, cfg: &Config, budget_bytes: u64) -> Result<Attempt
         .arg("--headless")
         .arg("--disable-gpu")
         .arg(format!("--user-data-dir={}", profile.display()))
-        .arg("--virtual-time-budget=5000")
+        .arg(format!("--window-size={CHROME_WINDOW}"))
+        .arg(format!(
+            "--virtual-time-budget={}",
+            cfg.chrome_virtual_time_ms
+        ))
         .arg("--dump-dom")
         .arg(url);
     for extra in &cfg.chrome_args {

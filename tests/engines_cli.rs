@@ -100,6 +100,44 @@ fn chrome_adapter_reads_the_dumped_dom() {
 }
 
 #[test]
+fn chrome_adapter_matches_obscura_viewport_and_the_configured_settle() {
+    let tmp = TempDir::new("webdex-engines");
+    let script = echoing_script(tmp.path(), "chrome.sh");
+    let mut cfg = config_with(Engine::Chrome, &script);
+    cfg.chrome_virtual_time_ms = 12_000;
+
+    let out =
+        read_page(Engine::Chrome, "http://localhost/page", &cfg, GENEROUS).expect("chrome attempt");
+
+    assert!(
+        out.stderr_tail.contains("--window-size=1280,720"),
+        "stderr was {:?}",
+        out.stderr_tail
+    );
+    assert!(
+        out.stderr_tail.contains("--virtual-time-budget=12000"),
+        "stderr was {:?}",
+        out.stderr_tail
+    );
+}
+
+#[test]
+fn chrome_adapter_uses_the_default_settle_when_none_is_configured() {
+    let tmp = TempDir::new("webdex-engines");
+    let script = echoing_script(tmp.path(), "chrome.sh");
+    let cfg = config_with(Engine::Chrome, &script);
+
+    let out =
+        read_page(Engine::Chrome, "http://localhost/page", &cfg, GENEROUS).expect("chrome attempt");
+
+    assert!(
+        out.stderr_tail.contains("--virtual-time-budget=5000"),
+        "stderr was {:?}",
+        out.stderr_tail
+    );
+}
+
+#[test]
 fn adapter_reports_a_failing_engine() {
     let tmp = TempDir::new("webdex-engines");
     let script = write_script(

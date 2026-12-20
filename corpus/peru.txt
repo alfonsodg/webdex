@@ -1,0 +1,79 @@
+# Corpus peruano: portales del Estado, medios, banca, retail, educación y
+# telecomunicaciones. Se mantiene aparte de `urls.txt` para que la línea base
+# general siga siendo comparable. Una URL por línea; `#` empieza un comentario.
+# Se eligieron páginas públicas sin inicio de sesión; los trámites que piden
+# captcha o datos personales quedan fuera.
+
+# Estado: portales y ministerios
+https://www.gob.pe/
+https://www.sunat.gob.pe/
+https://www.gob.pe/sunat
+https://www.gob.pe/mtpe
+https://www.reniec.gob.pe/
+https://www.sunarp.gob.pe/
+https://www.gob.pe/minsa
+https://www.gob.pe/minedu
+https://www.gob.pe/midis
+https://www.essalud.gob.pe/
+https://www.onp.gob.pe/
+https://www.osiptel.gob.pe/
+https://www.osinergmin.gob.pe/
+https://www.sbs.gob.pe/
+https://www.inei.gob.pe/
+https://www.congreso.gob.pe/
+https://www.mtc.gob.pe/
+https://www.vivienda.gob.pe/
+https://www.produce.gob.pe/
+https://www.mincetur.gob.pe/
+
+# Medios
+https://elcomercio.pe/
+https://rpp.pe/
+https://andina.pe/
+https://www.trome.pe/
+https://gestion.pe/
+https://www.infobae.com/america/peru/
+
+# Banca y finanzas
+https://www.bbva.pe/
+https://www.scotiabank.com.pe/
+
+# Retail y comercio
+https://www.oechsle.pe/
+https://www.plazavea.com.pe/
+https://www.wong.pe/
+https://www.mercadolibre.com.pe/
+
+# Educación
+https://www.pucp.edu.pe/
+https://www.unmsm.edu.pe/
+
+# Telecomunicaciones
+https://www.claro.com.pe/
+https://www.entel.pe/
+https://www.bitel.com.pe/
+
+# ---------------------------------------------------------------------------
+# Retiradas el 2026-12-20: el motor de referencia (Chrome headless shell) no
+# pudo leer estas 18 páginas en ninguna de las tres pasadas de la
+# línea base hechas desde el host de pruebas (2026-12-19 y 2026-12-20), así
+# que nunca se compararon. Se dejan aquí como registro; para volver a medir
+# una, quita el `#` de su línea. El motivo es el que dio el arnés:
+# https://www.sunafil.gob.pe/ — reference: the engine hit the time limit
+# https://www.indecopi.gob.pe/ — reference: the engine exited with code 1
+# https://www.sis.gob.pe/ — reference: the engine hit the time limit
+# https://www.bcrp.gob.pe/ — reference: the engine hit the time limit
+# https://www.poderjudicial.gob.pe/ — reference: the engine exited with code 1
+# https://www.mininter.gob.pe/ — reference: the engine hit the time limit
+# https://www.minagri.gob.pe/ — reference: the engine exited with code 1
+# https://larepublica.pe/ — reference: the engine returned a bot challenge page
+# https://peru21.pe/ — reference: the engine returned a bot challenge page
+# https://www.bcp.com.pe/ — reference: the engine exited with code 1
+# https://interbank.pe/ — reference: the engine returned a bot challenge page
+# https://www.sagafalabella.com.pe/ — reference: the engine exited with code 1
+# https://simple.ripley.com.pe/ — reference: the engine returned a bot challenge page
+# https://www.tottus.com.pe/ — reference: the engine returned a bot challenge page
+# https://www.uni.edu.pe/ — reference: the engine exited with code 1
+# https://www.udep.edu.pe/ — reference: the engine hit the time limit
+# https://www.up.edu.pe/ — reference: the engine returned a bot challenge page
+# https://www.movistar.com.pe/ — reference: the engine returned a bot challenge page

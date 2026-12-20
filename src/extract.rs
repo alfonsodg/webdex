@@ -8,6 +8,20 @@ pub fn to_text(html: &str) -> String {
     html2text::from_read(html.as_bytes(), TEXT_WIDTH).unwrap_or_else(|_| strip_tags(html))
 }
 
+/// Visible words of an HTML document for comparing two renderings of the same
+/// page. It leaves out what the plain rendering adds around the words: the
+/// `[12]` marker after every link, the reference list at the end, heading
+/// prefixes and list bullets. One extra link renumbers every later marker, so
+/// two identical pages would otherwise look different.
+pub fn to_comparable_text(html: &str) -> String {
+    html2text::from_read_with_decorator(
+        html.as_bytes(),
+        TEXT_WIDTH,
+        html2text::render::TrivialDecorator::new(),
+    )
+    .unwrap_or_else(|_| strip_tags(html))
+}
+
 /// Markdown rendering of an HTML document.
 pub fn to_markdown(html: &str) -> String {
     html2markdown::convert(html)

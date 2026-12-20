@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 06:37 |
+| **Updated** | 2026-12-20 07:41 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `CHANGELOG.md` |
 
@@ -24,16 +24,17 @@ everything below belongs to the unreleased `0.1.0`.
   the pass rate, the medians of time and peak memory, and one entry per page
   with its status, its similarity and its reason. A page the reference engine
   could not read is excluded and never counted against the engine under test.
-  The general baseline of 200 pages, Obscura against Chrome, reaches 70.0% of
-  the compared pages.
+  The general baseline, Obscura against Chrome, reaches 68.5% and 71.1% of the
+  compared pages in the two passes of 2026-12-20 (167 pages, 149 compared).
 - **Actions probe (`webdex actions`).** A command that starts an engine in CDP
   mode against a fixture page it serves itself and runs eleven steps — evaluate,
   type, click, wait for an element, read text or an attribute — reporting each
   step on its own and giving the engine a verdict of `acts`, `partial` or
   `unsupported`.
-- **Peruvian page list (`corpus/peru.txt`).** 55 public pages of the Peruvian
+- **Peruvian page list (`corpus/peru.txt`).** Public pages of the Peruvian
   State, media, banking, retail, education and telecommunications, kept apart
-  from the general baseline so the baseline stays comparable.
+  from the general baseline so the baseline stays comparable. It started with 55
+  pages; 37 are active after the withdrawal described below.
 - **End-to-end suite (`tests/e2e.rs`).** The real binary against the real
   engines: a read in every format with each engine, the engine list, a corpus
   run on three local pages, an actions probe and a full MCP session. It runs
@@ -52,6 +53,11 @@ everything below belongs to the unreleased `0.1.0`.
 
 ### Changed
 
+- **Pages the reference engine never read were withdrawn.** Thirty-three pages
+  of the general list and eighteen of the Peruvian list were not read by Chrome
+  headless shell in any of the three baseline runs from the test host, so they
+  never entered a comparison. They stay in the files as commented lines with the
+  reason the harness gave; the active lists are 167 and 37 pages.
 - **The corpus compares words, not renderings.** Both sides are turned into the
   visible words alone, without the numbered marker after every link, the
   reference list at the end, the heading prefixes or the list bullets. One extra

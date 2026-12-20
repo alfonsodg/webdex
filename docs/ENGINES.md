@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-19 |
-| **Updated** | 2026-12-20 06:30 |
+| **Updated** | 2026-12-20 07:41 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/ENGINES.md` |
 
@@ -109,11 +109,14 @@ what happens to the pages that did not load is in
 
 | List | Engine under test | Reference | Pages | Compared | Passed | Pass rate |
 | --- | --- | --- | --- | --- | --- | --- |
-| `corpus/urls.txt` (general baseline) | Obscura | Chrome | 200 | 150 | 105 | 70.0% |
-| `corpus/peru.txt` (Peruvian pages) | Lightpanda | Chrome | 55 | — | — | 55.6% |
-| `corpus/peru.txt` (Peruvian pages) | Obscura | Chrome | 55 | — | — | 52.8% |
-| `corpus/peru.txt` (Peruvian pages) | tinybrowser | Chrome | 55 | — | — | 40.0% |
+| `corpus/urls.txt` (general baseline) | Obscura | Chrome | 167 | 149 / 149 | 102 / 106 | 68.5% / 71.1% |
+| `corpus/peru.txt` (Peruvian pages) | Obscura | Chrome | 37 | 35 / 33 | 19 / 18 | 54.3% / 54.5% |
+| `corpus/peru.txt`, before the withdrawal | Lightpanda | Chrome | 55 | — | — | 55.6% |
+| `corpus/peru.txt`, before the withdrawal | tinybrowser | Chrome | 55 | — | — | 40.0% |
 
+Where two figures are given they are the two passes of 2026-12-20, run after
+thirty-three pages of the general list and eighteen of the Peruvian list were
+withdrawn because Chrome never read them; the reason of each one is in its file.
 The pass rate is the passed pages over the compared pages; the pages the
 reference could not read are excluded and are never counted against the engine
 under test. The first run of the general list, before the measurement fixes of

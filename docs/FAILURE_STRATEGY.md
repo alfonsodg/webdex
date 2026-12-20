@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 06:30 |
+| **Updated** | 2026-12-20 07:41 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/FAILURE_STRATEGY.md` |
 
@@ -78,11 +78,12 @@ obscura fetch <url> --dump html --timeout 60
 - The measurement itself: a link marker that renumbers every later reference, a
   different time zone, a different viewport.
 
-## 5. Inventory from the run of 2026-12-20
+## 5. Inventory from the runs of 2026-12-20
 
 The report of a run carries the error of every page that did not load. This is
-the classification of one run of the Peruvian list and of the pages of the
-general list that did not load; it is an observation, not a permanent verdict.
+the classification of the two passes made after the lists were pruned; it is an
+observation, not a permanent verdict. A page that failed in one pass and loaded
+in the other is noise, and is marked so.
 
 ### Engine side (Obscura)
 
@@ -91,18 +92,19 @@ general list that did not load; it is an observation, not a permanent verdict.
 | chromium.org | no visible text, page loaded with an empty title | redirect stub: `<meta http-equiv="Refresh">` is not followed | fork issue #40, defect 2 |
 | essalud.gob.pe, osinergmin.gob.pe, osiptel.gob.pe, reniec.gob.pe | no visible text, the page loaded with its own title | the content is rendered by JavaScript that did not run | inspect the page scripts of each one and open a fork issue with the console error |
 | fnac.com | challenge page, `ReferenceError: sliderCaptcha is not defined` | the challenge page's own script failed | fork issue: which API the script expects |
-| sunarp.gob.pe | exit code 1, `tls handshake eof` | the server closed the handshake | compare with `curl -vI`; fork issue if curl completes it |
+| sunarp.gob.pe | exit code 1, `tls handshake eof` while navigating | the server closed the handshake | compare with `curl -vI`; fork issue if curl completes it |
 | imf.org | `Access Denied` | site block (Akamai) | exclude, or accept as a known block |
 | w3.org, investing.com | `Just a moment...` | site block (Cloudflare) | exclude, or accept as a known block |
+| euronews.com | no visible text, `Dynamic script error (chartbeat.js): Cannot read properties of undefined (reading 'type')`, in one pass only | a third-party script threw; the page loaded in the other pass | watch in the next run; open a fork issue only if it repeats |
+| onp.gob.pe | exit code 1, connection cancelled while navigating, in one pass only | noise: Chrome timed out on the same page in the other pass | nothing to fix |
 
 ### Reference side (Chrome)
 
-| Error | Pages |
+| What happened | Pages |
 | --- | --- |
-| Bot challenge page | interbank.pe, larepublica.pe, peru21.pe, simple.ripley.com.pe, movistar.com.pe, tottus.com.pe, up.edu.pe |
-| Name not resolved | bcp.com.pe, indecopi.gob.pe, minagri.gob.pe, poderjudicial.gob.pe, sagafalabella.com.pe |
-| Certificate name mismatch | uni.edu.pe |
-| Time limit | bcrp.gob.pe, mininter.gob.pe, onp.gob.pe, sis.gob.pe, sunafil.gob.pe, udep.edu.pe |
+| Withdrawn from the lists on 2026-12-20 | 33 pages of the general list and 18 of the Peruvian list that Chrome did not read in any of the three baseline runs; each stays in its file as a commented line with its reason |
+| Bot challenge page, in both passes after the withdrawal | un.org, nih.gov, sec.gov, zara.com, hm.com, elcorteingles.es, aliexpress.com, sourceforge.net, wiki.archlinux.org, pubmed.ncbi.nlm.nih.gov, plos.org, mdpi.com, jstor.org, ieee.org, bloomberg.com, imdb.com |
+| Time limit, intermittent | gnu.org bash manual, arstechnica.com, flask.palletsprojects.com, rpp.pe, infobae.com, elcomercio.pe, gestion.pe, onp.gob.pe |
 
 ## 6. Where the open defects live
 

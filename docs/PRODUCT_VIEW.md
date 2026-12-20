@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 06:30 |
+| **Updated** | 2026-12-20 07:41 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/PRODUCT_VIEW.md` |
 
@@ -150,7 +150,7 @@ reading a report — not by reading the code.
 | Report every page that is not a pass | Every page whose status is not `pass` carries a reason; a page the engine could not read carries the engine's diagnostics on one bounded line |
 | Measure in the same conditions on both sides | A corpus run pins `TZ=UTC` for both engines when the environment has none, and Chrome opens at the same viewport as Obscura |
 | Probe which engines can act on a page | `webdex actions --all` runs the eleven steps against the fixture and reports each step, the verdict, the peak memory and the duration of every engine |
-| Keep a second, comparable list | `corpus/peru.txt` holds 55 pages and `corpus/urls.txt` holds 200, and the two lists are separate files |
+| Keep a second, comparable list | `corpus/peru.txt` holds 37 active pages and `corpus/urls.txt` holds 167, and the two lists are separate files |
 | Prove the binary against the real engines | `WEBDEX_E2E=1 cargo test --test e2e` passes on the test host, and the same suite skips itself when the variable is not set |
 | Build a container image without deploying it | A tag push runs `.github/workflows/container.yml`, the image builds, the Trivy scan never blocks it, and nothing is published or started anywhere |
 
@@ -187,7 +187,7 @@ one has a threshold and a place where it can be checked.
 
 | Metric | Threshold | Verifiable source |
 | --- | --- | --- |
-| A light engine reads real pages the way Chrome does | At least 70% of the compared pages of the general baseline; the measurement of this milestone is 70.0% (200 pages, 150 compared, 105 passed, Obscura against Chrome) | The JSON report of `webdex corpus --file corpus/urls.txt`; the figures are recorded in [ENGINES.md](./ENGINES.md) |
+| A light engine reads real pages the way Chrome does | At least 70% of the compared pages of the general baseline; the two passes of this milestone measured 68.5% and 71.1% (167 pages, 149 compared, 102 and 106 passed, Obscura against Chrome), so the target holds in one pass and is missed by 1.5 points in the other | The JSON report of `webdex corpus --file corpus/urls.txt`; the figures are recorded in [ENGINES.md](./ENGINES.md) |
 | Reading and acting stays cheap | The lightest engine that can act stays under the router's default budget of 256 MiB; measured peaks are 24 MiB (Lightpanda), 46 MiB (Obscura) and 58 MiB (tinybrowser) | The report of `webdex actions --all` on the test host; recorded in [ENGINES.md](./ENGINES.md) |
 | No page is an unexplained number | Every page that is not a pass carries a reason, and every page that did not load carries the engine's diagnostics | The per-page entries of a corpus report; the classes are in [FAILURE_STRATEGY.md](./FAILURE_STRATEGY.md) |
 | The code is tested | At least 70% of lines covered; the measurement of this milestone is 74–75% | The coverage measurement on the test host; the minimum is in [STANDARDS.md](./STANDARDS.md) |

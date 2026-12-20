@@ -201,10 +201,11 @@ a developer workstation without the user's explicit authorization.
 
 The project requires at least **70%** of lines covered (`project-rules.yml` →
 `code_policy.coverage_minimum`). The measurement of this milestone, taken on the
-test host, is **74–75%** of lines, above the minimum. The repository pins no
-coverage tool and configures none, so the command is the one the test host
-provides for line coverage; the figure, not the tool, is what the project
-records.
+test host, is **74–75%** of lines, above the minimum. That figure is the default
+suite alone: the end-to-end suite needs the engines installed and was not part
+of the run. The repository pins no coverage tool and configures none, so the
+command is the one the test host provides for line coverage; the figure, not the
+tool, is what the project records.
 
 ### The validation set
 

@@ -145,17 +145,15 @@ fn stopped_or(monitored: &Monitored, message: &str) -> Result<Option<PageContent
 fn wait_ready(agent: &ureq::Agent, base: &str, timeout: Duration) -> Result<(), Error> {
     let deadline = Instant::now() + timeout;
     loop {
-        if let Ok(mut response) = agent.get(&format!("{base}/status")).call() {
-            if let Ok(body) = response
+        if let Ok(mut response) = agent.get(&format!("{base}/status")).call()
+            && let Ok(body) = response
                 .body_mut()
                 .with_config()
                 .limit(4096)
                 .read_to_string()
-            {
-                if body.contains("\"ready\":true") {
-                    return Ok(());
-                }
-            }
+            && body.contains("\"ready\":true")
+        {
+            return Ok(());
         }
         if Instant::now() >= deadline {
             return Err(Error::Engine {

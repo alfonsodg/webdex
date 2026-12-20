@@ -5,8 +5,8 @@ mod common;
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::{CdpHandler, FakeCdpServer, FixtureServer, Route, TempDir, write_script};
-use serde_json::{Value, json};
+use common::{write_script, CdpHandler, FakeCdpServer, FixtureServer, Route, TempDir};
+use serde_json::{json, Value};
 use webdex::config::Config;
 use webdex::engines::tinybrowser::read_tinybrowser;
 
@@ -67,8 +67,10 @@ fn tinybrowser_adapter_reads_the_rendered_document() {
     let server = FixtureServer::with_routes(routes(cdp.page_ws_url("2")));
     let script = daemon_script(tmp.path(), server.port());
 
-    let mut cfg = Config::default();
-    cfg.tinybrowser_bin = script.to_string_lossy().into_owned();
+    let cfg = Config {
+        tinybrowser_bin: script.to_string_lossy().into_owned(),
+        ..Config::default()
+    };
 
     let out = read_tinybrowser("http://example.test/page", &cfg, 256 * 1024 * 1024)
         .expect("tinybrowser attempt");
@@ -95,8 +97,10 @@ fn tinybrowser_adapter_reports_a_budget_breach() {
     let server = FixtureServer::with_routes(routes(cdp.page_ws_url("2")));
     let script = daemon_script(tmp.path(), server.port());
 
-    let mut cfg = Config::default();
-    cfg.tinybrowser_bin = script.to_string_lossy().into_owned();
+    let cfg = Config {
+        tinybrowser_bin: script.to_string_lossy().into_owned(),
+        ..Config::default()
+    };
 
     let out = read_tinybrowser("http://example.test/page", &cfg, 1024).expect("attempt result");
 
@@ -109,9 +113,11 @@ fn tinybrowser_adapter_fails_when_the_daemon_never_becomes_ready() {
     let tmp = TempDir::new("webdex-tinybrowser");
     let script = write_script(tmp.path(), "silent.sh", "sleep 30");
 
-    let mut cfg = Config::default();
-    cfg.tinybrowser_bin = script.to_string_lossy().into_owned();
-    cfg.timeout = Duration::from_millis(500);
+    let cfg = Config {
+        tinybrowser_bin: script.to_string_lossy().into_owned(),
+        timeout: Duration::from_millis(500),
+        ..Config::default()
+    };
 
     let result = read_tinybrowser("http://example.test/page", &cfg, 256 * 1024 * 1024);
 

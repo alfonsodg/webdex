@@ -208,7 +208,7 @@ pub fn probe(url: &str, cfg: &Config) -> Probe {
 
     let is_html = content_type
         .as_deref()
-        .map_or(true, |value| value.contains("html"));
+        .is_none_or(|value| value.contains("html"));
     if !is_html {
         return Probe {
             status: Some(status),

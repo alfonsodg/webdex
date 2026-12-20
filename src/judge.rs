@@ -38,15 +38,15 @@ pub fn judge(
             Some("the engine hit the time limit".to_string()),
         );
     }
-    if let Some(code) = output.exit_code {
-        if code != 0 {
-            let detail = if output.stderr_tail.is_empty() {
-                format!("the engine exited with code {code}")
-            } else {
-                format!("the engine exited with code {code}: {}", output.stderr_tail)
-            };
-            return (AttemptStatus::Failed, Some(detail));
-        }
+    if let Some(code) = output.exit_code
+        && code != 0
+    {
+        let detail = if output.stderr_tail.is_empty() {
+            format!("the engine exited with code {code}")
+        } else {
+            format!("the engine exited with code {code}: {}", output.stderr_tail)
+        };
+        return (AttemptStatus::Failed, Some(detail));
     }
     let html = &output.content.html;
     if html.trim().is_empty() {

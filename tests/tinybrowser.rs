@@ -5,8 +5,8 @@ mod common;
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::{write_script, CdpHandler, FakeCdpServer, FixtureServer, Route, TempDir};
-use serde_json::{json, Value};
+use common::{CdpHandler, FakeCdpServer, FixtureServer, Route, TempDir, write_script};
+use serde_json::{Value, json};
 use webdex::config::Config;
 use webdex::engines::tinybrowser::read_tinybrowser;
 

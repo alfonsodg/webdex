@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 09:56 |
+| **Updated** | 2026-12-20 10:09 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `CHANGELOG.md` |
 
@@ -21,6 +21,11 @@ All notable changes to webdex are recorded here. The format follows
   plus `:latest` for a release tag; the Trivy scan stays non-blocking and nothing
   is deployed. The workflow accepts a `tag` input, so the image of a tag that
   already exists can be published without moving the tag.
+- **AUR package.** `packaging/aur/webdex-bin/` holds the `PKGBUILD` of
+  `webdex-bin`, the prebuilt static binary for `x86_64` with the checksum of the
+  release pinned; `packaging/aur/update-aur.sh` points it at a new release and
+  `.github/workflows/aur.yml` generates the `.SRCINFO` and pushes both files to
+  the AUR when the maintainer's deploy key is configured.
 
 ## 0.1.0 — 2026-12-20
 

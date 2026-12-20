@@ -36,6 +36,9 @@ obscura fetch <url> --dump html --timeout 60
 | Time limit | `the engine hit the time limit` | The page is heavy, or the engine waits for work that never finishes | Raise the measurement budget first. If the document is already usable and the engine still burns the whole deadline, that is an engine defect. |
 | Memory budget | `the engine went over the memory budget` | The page needs more memory than the budget allows | Raise the budget for the measurement. In the router the attempt escalates to the next heavier engine. |
 | Unreachable from the host | every client times out | There is no route from the test host to the site | Exclude with a note and re-test from another egress. |
+| Name not resolved | `net::ERR_NAME_NOT_RESOLVED` or a DNS failure | The host cannot resolve the name, or the site answers only to some resolvers | Exclude with a note; check the host resolver before blaming the engine. |
+| Certificate name mismatch | `net::ERR_CERT_COMMON_NAME_INVALID` | The site serves a certificate for another name, or the name resolves to the wrong address | Exclude with a note; confirm with `curl -vI`. |
+| TLS handshake refused | `tls handshake eof` in the engine's error | The server closed the handshake | Compare with `curl -vI` from the same host. If curl completes the handshake, it is an engine defect. |
 
 ## 3. Workflow
 
@@ -66,7 +69,33 @@ obscura fetch <url> --dump html --timeout 60
 - The measurement itself: a link marker that renumbers every later reference, a
   different time zone, a different viewport.
 
-## 5. Where the open defects live
+## 5. Inventory from the run of 2026-12-20
+
+The report of a run carries the error of every page that did not load. This is
+the classification of one run of the Peruvian list and of the pages of the
+general list that did not load; it is an observation, not a permanent verdict.
+
+### Engine side (Obscura)
+
+| Page | Error the report carried | Class | Next step |
+| --- | --- | --- | --- |
+| chromium.org | no visible text, page loaded with an empty title | redirect stub: `<meta http-equiv="Refresh">` is not followed | fork issue #40, defect 2 |
+| essalud.gob.pe, osinergmin.gob.pe, osiptel.gob.pe, reniec.gob.pe | no visible text, the page loaded with its own title | the content is rendered by JavaScript that did not run | inspect the page scripts of each one and open a fork issue with the console error |
+| fnac.com | challenge page, `ReferenceError: sliderCaptcha is not defined` | the challenge page's own script failed | fork issue: which API the script expects |
+| sunarp.gob.pe | exit code 1, `tls handshake eof` | the server closed the handshake | compare with `curl -vI`; fork issue if curl completes it |
+| imf.org | `Access Denied` | site block (Akamai) | exclude, or accept as a known block |
+| w3.org, investing.com | `Just a moment...` | site block (Cloudflare) | exclude, or accept as a known block |
+
+### Reference side (Chrome)
+
+| Error | Pages |
+| --- | --- |
+| Bot challenge page | interbank.pe, larepublica.pe, peru21.pe, simple.ripley.com.pe, movistar.com.pe, tottus.com.pe, up.edu.pe |
+| Name not resolved | bcp.com.pe, indecopi.gob.pe, minagri.gob.pe, poderjudicial.gob.pe, sagafalabella.com.pe |
+| Certificate name mismatch | uni.edu.pe |
+| Time limit | bcrp.gob.pe, mininter.gob.pe, onp.gob.pe, sis.gob.pe, sunafil.gob.pe, udep.edu.pe |
+
+## 6. Where the open defects live
 
 Engine defects are tracked in the fork's issue tracker, with the reproduction
 and the error for each one. Measurement problems and corpus exclusions are

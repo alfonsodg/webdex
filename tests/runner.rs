@@ -4,8 +4,8 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use common::{program_exists, write_script, TempDir};
-use webdex::runner::{run, CommandSpec};
+use common::{TempDir, program_exists, write_script};
+use webdex::runner::{CommandSpec, run};
 
 const GENEROUS: u64 = 256 * 1024 * 1024;
 

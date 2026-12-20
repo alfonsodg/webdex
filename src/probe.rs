@@ -160,9 +160,10 @@ fn measure(html: &str, lower: &str) -> (usize, usize, usize) {
 
 /// Fetches the URL with a plain HTTP client and analyzes the body.
 pub fn probe(url: &str, cfg: &Config) -> Probe {
-    let agent = ureq::Agent::config_builder()
+    let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(cfg.probe_timeout))
-        .build();
+        .build()
+        .into();
 
     let response = match agent.get(url).header("User-Agent", &cfg.user_agent).call() {
         Ok(response) => response,

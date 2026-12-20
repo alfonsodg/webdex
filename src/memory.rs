@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -11,11 +11,7 @@ use std::time::Duration;
 fn page_size() -> u64 {
     // SAFETY: sysconf only reads a system constant and has no preconditions.
     let value = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    if value > 0 {
-        value as u64
-    } else {
-        4096
-    }
+    if value > 0 { value as u64 } else { 4096 }
 }
 
 /// Resident set size of one process, in bytes. Returns 0 when the process is gone.

@@ -3,9 +3,9 @@
 use std::net::TcpStream;
 use std::time::Duration;
 
-use serde_json::{json, Value};
-use tungstenite::stream::MaybeTlsStream;
+use serde_json::{Value, json};
 use tungstenite::Message;
+use tungstenite::stream::MaybeTlsStream;
 
 use crate::error::Error;
 

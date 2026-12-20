@@ -1,7 +1,7 @@
 //! Classification: which engine goes first for each kind of page.
 
-use webdex::classify::{choose, Decision, Engine, Reason};
-use webdex::probe::{analyze, Signals};
+use webdex::classify::{Decision, Engine, Reason, choose};
+use webdex::probe::{Signals, analyze};
 
 const STATIC_PAGE: &str = "<!doctype html><html><head><title>Static</title></head><body><h1>Heading</h1><p>This paragraph carries enough visible text to look like an ordinary article to the classifier, so the page is treated as static and goes to the lightest engine without running any heavy work at all.</p><p>A second paragraph adds more ordinary words so the visible text is comfortably above two hundred characters.</p></body></html>";
 

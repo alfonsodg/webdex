@@ -94,9 +94,10 @@ fn drive(url: &str, cfg: &Config, monitored: &mut Monitored) -> Result<Option<Pa
         return Ok(None);
     }
 
-    let agent = ureq::Agent::config_builder()
+    let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(cfg.timeout))
-        .build();
+        .build()
+        .into();
     wait_ready(&agent, &base, cfg.timeout)?;
     if monitored.budget_exceeded() {
         return Ok(None);

@@ -1,7 +1,7 @@
 //! Command line entry point.
 
 use clap::{Parser, Subcommand};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use webdex::classify::Engine;
 use webdex::config::Config;

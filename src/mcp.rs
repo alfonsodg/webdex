@@ -5,7 +5,7 @@ use std::sync::Arc;
 use rmcp::ServiceExt;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, ErrorData};
-use rmcp::{ServerHandler, tool, tool_router};
+use rmcp::{tool, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -80,7 +80,9 @@ fn run_tool(args: &ReadPageArgs, cfg: &Config) -> CallToolResult {
         Some(name) => match OutputFormat::parse(name) {
             Some(format) => format,
             None => {
-                return tool_error(&format!("unknown format '{name}': use text, markdown or json"));
+                return tool_error(&format!(
+                    "unknown format '{name}': use text, markdown or json"
+                ));
             }
         },
         None => OutputFormat::Text,

@@ -5,7 +5,7 @@ use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use webdex::memory::{process_rss_bytes, tree_rss_bytes, Watch};
+use webdex::memory::{Watch, process_rss_bytes, tree_rss_bytes};
 
 #[test]
 fn own_process_has_resident_memory() {

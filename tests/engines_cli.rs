@@ -5,7 +5,7 @@ mod common;
 use std::path::Path;
 use std::time::Duration;
 
-use common::{program_exists, write_script, TempDir};
+use common::{TempDir, program_exists, write_script};
 use webdex::classify::Engine;
 use webdex::config::Config;
 use webdex::engines::read_page;

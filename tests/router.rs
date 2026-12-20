@@ -4,15 +4,14 @@ mod common;
 mod router_support;
 
 use common::{FixtureServer, STATIC_PAGE};
-use router_support::{breached_output, ok_output, request, FakeReader};
+use router_support::{FakeReader, breached_output, ok_output, request};
 use webdex::classify::{Engine, Reason};
 use webdex::config::Config;
 use webdex::error::Error;
-use webdex::router::{read_with, AttemptStatus, OutputFormat};
+use webdex::router::{AttemptStatus, OutputFormat, read_with};
 
 const CHALLENGE_PAGE: &str = "<html><head><title>Just a moment...</title></head><body><div id=\"cf-chl-bypass\"></div><p>Enable JavaScript and cookies to continue</p></body></html>";
-const EXOTIC_PAGE: &str =
-    "<html><body><script>const socket = new WebSocket('wss://example.test/live');</script></body></html>";
+const EXOTIC_PAGE: &str = "<html><body><script>const socket = new WebSocket('wss://example.test/live');</script></body></html>";
 
 #[test]
 fn static_page_goes_to_the_lightest_engine() {
@@ -70,10 +69,12 @@ fn second_breach_fails_with_both_attempts() {
     .expect_err("two breaches must fail");
 
     assert_eq!(failure.attempts.len(), 2);
-    assert!(failure
-        .attempts
-        .iter()
-        .all(|attempt| attempt.status == AttemptStatus::BudgetExceeded));
+    assert!(
+        failure
+            .attempts
+            .iter()
+            .all(|attempt| attempt.status == AttemptStatus::BudgetExceeded)
+    );
     assert!(
         failure.message.contains("memory"),
         "message was {}",
@@ -101,11 +102,13 @@ fn engine_failure_escalates() {
 
     assert_eq!(result.engine, Engine::Lightpanda);
     assert_eq!(result.attempts[0].status, AttemptStatus::Failed);
-    assert!(result.attempts[0]
-        .detail
-        .as_deref()
-        .unwrap_or_default()
-        .contains("renderer crashed"));
+    assert!(
+        result.attempts[0]
+            .detail
+            .as_deref()
+            .unwrap_or_default()
+            .contains("renderer crashed")
+    );
 }
 
 #[test]

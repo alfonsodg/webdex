@@ -5,11 +5,10 @@ mod common;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-use common::{write_script, FixtureServer, TempDir, SPA_PAGE};
-use serde_json::{json, Value};
+use common::{FixtureServer, SPA_PAGE, TempDir, write_script};
+use serde_json::{Value, json};
 
-const PAGE: &str =
-    "<html><head><title>MCP fixture</title></head><body><h1>Rendered heading</h1><p>Body text for the agent.</p></body></html>";
+const PAGE: &str = "<html><head><title>MCP fixture</title></head><body><h1>Rendered heading</h1><p>Body text for the agent.</p></body></html>";
 
 fn send(stdin: &mut impl Write, message: Value) {
     writeln!(stdin, "{message}").expect("write to the server");

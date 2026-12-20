@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 09:39 |
+| **Updated** | 2026-12-20 09:56 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/INSTALL.md` |
 
@@ -169,16 +169,17 @@ prints the report of every attempt on standard error.
 
 ## The container image
 
-In plain words: the project builds a container image in its pipeline, but it
-publishes nothing and deploys nothing. There is no image to pull and no
-environment it runs in; the image exists so that the binary is proven to build
-and to answer in a clean, unprivileged runtime.
+In plain words: the pipeline builds a container image on every tag and publishes
+it to the GitHub Container Registry; nothing is deployed. The image carries only
+the binary, so it proves that the binary builds and answers in a clean,
+unprivileged runtime, and it is what you pull to run webdex without a toolchain.
 
 | Fact | Value |
 | --- | --- |
-| Built by | `.github/workflows/container.yml`, only when a tag is pushed |
+| Built by | `.github/workflows/container.yml`, when a tag is pushed, or by a manual run with a `tag` input |
 | Tags that build | a labeled build tag `<type>-<issue>-<n>` (for example `feat-2-1`) or a release tag `v*` |
-| Published | never; the workflow builds and loads the image locally in the runner |
+| Published | `ghcr.io/alfonsodg/webdex:<tag>`, plus `:latest` for a release tag |
+| Engines | not included; mount them and set the `WEBDEX_*` variables to read pages from a container |
 | Deployed | never |
 | Scan | Trivy, `HIGH` and `CRITICAL`, non-blocking: findings become issues, not stoppers |
 | Builder | `rust:1.100.1-bookworm`, pinned by digest, with the musl toolchain |
@@ -192,6 +193,11 @@ findings (nine high, one critical) in the base layer alone, every one of them in
 operating-system package the binary never uses.
 
 A plain push and a pull request never build an image.
+
+```bash
+docker pull ghcr.io/alfonsodg/webdex:v0.1.0
+docker run --rm -i ghcr.io/alfonsodg/webdex:v0.1.0
+```
 
 ## Troubleshooting
 

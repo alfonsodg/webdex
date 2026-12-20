@@ -17,7 +17,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-19 |
-| **Updated** | 2026-12-20 09:39 |
+| **Updated** | 2026-12-20 09:56 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `README.md` |
 
@@ -285,6 +285,27 @@ Nothing is deployed. The workflow is `.github/workflows/release.yml`, and
 ```bash
 git tag v0.1.0 && git push origin v0.1.0
 ```
+
+## Container image
+
+Every tag builds a container image and publishes it to the GitHub Container
+Registry; the image is scanned with Trivy and never deployed.
+
+```bash
+# the image of the current release
+docker pull ghcr.io/alfonsodg/webdex:v0.1.0
+
+# serve the reading ability to an agent over stdin and stdout
+docker run --rm -i ghcr.io/alfonsodg/webdex:v0.1.0
+
+# what the image knows about its engines (none: it carries only the binary)
+docker run --rm ghcr.io/alfonsodg/webdex:v0.1.0 engines --json
+```
+
+The image carries the static binary, the trust store and a temporary directory,
+and nothing else: no engine is inside it. To read pages from a container, mount
+the engines and point webdex at them with the `WEBDEX_*` variables; the details
+are in [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Status
 

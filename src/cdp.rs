@@ -13,6 +13,7 @@ use crate::error::Error;
 pub struct CdpClient {
     socket: tungstenite::WebSocket<MaybeTlsStream<TcpStream>>,
     next_id: u64,
+    session_id: Option<String>,
 }
 
 impl CdpClient {
@@ -28,14 +29,28 @@ impl CdpClient {
                 .set_write_timeout(Some(timeout))
                 .map_err(|error| Error::Cdp(format!("cannot set the write timeout: {error}")))?;
         }
-        Ok(CdpClient { socket, next_id: 0 })
+        Ok(CdpClient {
+            socket,
+            next_id: 0,
+            session_id: None,
+        })
+    }
+
+    /// Sends every further command to one target attached in flat mode, as
+    /// `Target.attachToTarget` answers it.
+    pub fn with_session(mut self, session_id: impl Into<String>) -> CdpClient {
+        self.session_id = Some(session_id.into());
+        self
     }
 
     /// Sends a command and returns its `result`, or an error when the peer answers with one.
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value, Error> {
         self.next_id += 1;
         let id = self.next_id;
-        let request = json!({ "id": id, "method": method, "params": params });
+        let mut request = json!({ "id": id, "method": method, "params": params });
+        if let Some(session) = &self.session_id {
+            request["sessionId"] = json!(session);
+        }
         self.socket
             .send(Message::Text(request.to_string().into()))
             .map_err(|error| Error::Cdp(format!("cannot send {method}: {error}")))?;

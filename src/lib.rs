@@ -6,6 +6,7 @@
 //! runs, and an attempt that goes over the budget is stopped and retried once
 //! on the next heavier engine.
 
+pub mod actions;
 pub mod cdp;
 pub mod classify;
 pub mod config;

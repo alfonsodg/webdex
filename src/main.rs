@@ -3,6 +3,7 @@
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 
+use webdex::actions;
 use webdex::classify::Engine;
 use webdex::config::Config;
 use webdex::corpus::{self, CorpusOptions};
@@ -38,6 +39,21 @@ enum Command {
     },
     /// Serve the MCP protocol over stdin and stdout.
     Mcp,
+    /// Probe which engines can act on a page, not only read it.
+    Actions {
+        /// Force one engine: tinybrowser, lightpanda, obscura or chrome.
+        #[arg(long)]
+        engine: Option<String>,
+        /// Probe every engine.
+        #[arg(long)]
+        all: bool,
+        /// Print the report as JSON.
+        #[arg(long)]
+        json: bool,
+        /// Memory budget per engine, in megabytes.
+        #[arg(long)]
+        max_memory_mb: Option<u64>,
+    },
     /// List the engines and whether their programs are installed.
     Engines {
         /// Print the list as JSON.
@@ -78,6 +94,12 @@ fn main() {
             max_memory_mb,
         } => read_command(&cfg, url, engine, format, max_memory_mb),
         Command::Mcp => mcp_command(cfg),
+        Command::Actions {
+            engine,
+            all,
+            json,
+            max_memory_mb,
+        } => actions_command(&cfg, engine, all, json, max_memory_mb),
         Command::Engines { json } => engines_command(&cfg, json),
         Command::Corpus {
             file,
@@ -167,6 +189,56 @@ fn mcp_command(cfg: Config) -> i32 {
             1
         }
     }
+}
+
+fn actions_command(
+    cfg: &Config,
+    engine: Option<String>,
+    all: bool,
+    as_json: bool,
+    max_memory_mb: Option<u64>,
+) -> i32 {
+    let engine = match engine {
+        Some(name) => match Engine::parse(&name) {
+            Some(engine) => Some(engine),
+            None => {
+                eprintln!(
+                    "webdex: unknown engine '{name}' (use tinybrowser, lightpanda, obscura or chrome)"
+                );
+                return 2;
+            }
+        },
+        None => None,
+    };
+    if engine.is_none() && !all {
+        eprintln!("webdex: actions needs --engine <name> or --all");
+        return 2;
+    }
+    let budget = max_memory_mb
+        .map(|megabytes| megabytes.saturating_mul(1024 * 1024))
+        .unwrap_or(actions::DEFAULT_BUDGET_MB * 1024 * 1024);
+
+    let reports = match engine {
+        Some(engine) => actions::probe(engine, cfg, budget).map(|report| vec![report]),
+        None => actions::probe_all(cfg, budget),
+    };
+    let reports = match reports {
+        Ok(reports) => reports,
+        Err(error) => {
+            eprintln!("webdex: {error}");
+            return 1;
+        }
+    };
+
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&reports).unwrap_or_default()
+        );
+    } else {
+        print!("{}", actions::matrix(&reports));
+    }
+    0
 }
 
 fn engines_command(cfg: &Config, as_json: bool) -> i32 {

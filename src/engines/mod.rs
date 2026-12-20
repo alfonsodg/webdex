@@ -36,6 +36,9 @@ pub struct AttemptOutput {
     pub exit_code: Option<i32>,
     /// Last lines of the engine's diagnostics, for the report.
     pub stderr_tail: String,
+    /// Why the attempt failed after the engine had already started. The peak
+    /// memory and the duration are still reported.
+    pub error: Option<String>,
 }
 
 /// Reads a page with the given engine.

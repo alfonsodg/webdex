@@ -21,6 +21,8 @@ const STDERR_TAIL_LINES: usize = 20;
 /// Renderer processes allowed to the daemon. Its default scales with the
 /// machine's memory; two keep a one-page read small.
 const RENDERER_PROCESS_LIMIT: &str = "2";
+/// The page a new target starts with, before its navigation commits.
+const BLANK_PAGE: &str = "about:blank";
 
 /// Starts `tinybrowser daemon serve`, opens the URL in a new page target and
 /// reads the rendered document through the page's DevTools WebSocket.
@@ -67,7 +69,7 @@ pub fn read_tinybrowser(
     match content {
         Ok(Some(page)) if !outcome.budget_exceeded => output.content = page,
         Ok(_) => {}
-        Err(error) if !outcome.budget_exceeded => return Err(error),
+        Err(error) if !outcome.budget_exceeded => output.error = Some(error.to_string()),
         Err(_) => {}
     }
     Ok(output)
@@ -114,19 +116,7 @@ fn drive(url: &str, cfg: &Config, monitored: &mut Monitored) -> Result<Option<Pa
         .to_string();
 
     let mut client = CdpClient::connect(&ws_url, cfg.timeout)?;
-    wait_loaded(&mut client, cfg.timeout)?;
-    let title = client
-        .evaluate_string("document.title")
-        .ok()
-        .filter(|value| !value.is_empty());
-    let final_url = client.evaluate_string("location.href").ok();
-    let html = client.evaluate_string("document.documentElement.outerHTML")?;
-
-    Ok(Some(PageContent {
-        title: title.or_else(|| extract::title(&html)),
-        html,
-        final_url,
-    }))
+    read_document(&mut client, monitored, cfg.timeout).map(Some)
 }
 
 /// Turns a failure into "stopped by the budget" when that is what happened.
@@ -190,20 +180,63 @@ fn open_target(agent: &ureq::Agent, base: &str, url: &str) -> Result<Value, Erro
     })
 }
 
-/// Waits until the document reports `readyState === "complete"`.
-fn wait_loaded(client: &mut CdpClient, timeout: Duration) -> Result<(), Error> {
+/// Reads the rendered document, retrying while the page is still navigating.
+/// A navigation destroys the execution context, so an evaluation can fail or
+/// answer from the blank page the target starts with.
+fn read_document(
+    client: &mut CdpClient,
+    monitored: &Monitored,
+    timeout: Duration,
+) -> Result<PageContent, Error> {
     let deadline = Instant::now() + timeout;
+    let mut last_problem = String::new();
     loop {
-        let state = client.evaluate_string("document.readyState")?;
-        if state == "complete" {
-            return Ok(());
-        }
-        if Instant::now() >= deadline {
+        if monitored.budget_exceeded() {
             return Err(Error::Engine {
                 engine: "tinybrowser".to_string(),
-                message: format!("the page never finished loading (state: {state})"),
+                message: "stopped by the memory budget".to_string(),
+            });
+        }
+        match try_read(client) {
+            Ok(Some(content)) => return Ok(content),
+            Ok(None) => {}
+            Err(error) => last_problem = error.to_string(),
+        }
+        if Instant::now() >= deadline {
+            let detail = if last_problem.is_empty() {
+                "the page never produced a document".to_string()
+            } else {
+                format!("the page never produced a document: {last_problem}")
+            };
+            return Err(Error::Engine {
+                engine: "tinybrowser".to_string(),
+                message: detail,
             });
         }
         thread::sleep(POLL_INTERVAL);
     }
+}
+
+/// One attempt at reading the document. `Ok(None)` means the page is not ready.
+fn try_read(client: &mut CdpClient) -> Result<Option<PageContent>, Error> {
+    if client.evaluate_string("document.readyState")? != "complete" {
+        return Ok(None);
+    }
+    let href = client.evaluate_string("location.href")?;
+    if href == BLANK_PAGE {
+        return Ok(None);
+    }
+    let html = client.evaluate_string("document.documentElement.outerHTML")?;
+    if html.trim().is_empty() {
+        return Ok(None);
+    }
+    let title = client
+        .evaluate_string("document.title")
+        .ok()
+        .filter(|value| !value.is_empty());
+    Ok(Some(PageContent {
+        title: title.or_else(|| extract::title(&html)),
+        html,
+        final_url: Some(href),
+    }))
 }

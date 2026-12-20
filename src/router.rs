@@ -175,10 +175,13 @@ pub fn read_with(
         let duration_ms = attempt_started.elapsed().as_millis() as u64;
 
         let (status, detail, output) = match outcome {
-            Ok(output) => {
-                let (status, detail) = judge(&output, probe_text_len, budget_bytes);
-                (status, detail, Some(output))
-            }
+            Ok(output) => match &output.error {
+                Some(message) => (AttemptStatus::Failed, Some(message.clone()), Some(output)),
+                None => {
+                    let (status, detail) = judge(&output, probe_text_len, budget_bytes);
+                    (status, detail, Some(output))
+                }
+            },
             Err(error) => (AttemptStatus::Failed, Some(error.to_string()), None),
         };
         attempts.push(Attempt {

@@ -74,6 +74,16 @@ pub fn breached_output() -> AttemptOutput {
     }
 }
 
+/// An attempt that failed after the engine had started, with its peak recorded.
+pub fn failed_output(message: &str) -> AttemptOutput {
+    AttemptOutput {
+        peak_rss_bytes: 40 * 1024 * 1024,
+        duration: Duration::from_millis(120),
+        error: Some(message.to_string()),
+        ..AttemptOutput::default()
+    }
+}
+
 /// A plain request for `url` in text format.
 pub fn request(url: &str) -> ReadRequest {
     ReadRequest {

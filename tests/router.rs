@@ -4,7 +4,7 @@ mod common;
 mod router_support;
 
 use common::{FixtureServer, STATIC_PAGE};
-use router_support::{FakeReader, breached_output, ok_output, request};
+use router_support::{FakeReader, breached_output, failed_output, ok_output, request};
 use webdex::classify::{Engine, Reason};
 use webdex::config::Config;
 use webdex::error::Error;
@@ -92,7 +92,6 @@ fn engine_failure_escalates() {
         }),
         _ => Ok(ok_output(STATIC_PAGE)),
     });
-
     let result = read_with(
         &request(&server.url("/article")),
         &Config::default(),
@@ -233,5 +232,32 @@ fn markdown_format_is_rendered_from_the_html() {
         result.content.contains("# Static heading"),
         "content was {}",
         result.content
+    );
+}
+
+#[test]
+fn a_failed_attempt_keeps_its_peak_and_escalates() {
+    let server = FixtureServer::start(STATIC_PAGE);
+    let reader = FakeReader::new(|engine| match engine {
+        Engine::Tinybrowser => Ok(failed_output("the page never produced a document")),
+        _ => Ok(ok_output(STATIC_PAGE)),
+    });
+
+    let result = read_with(
+        &request(&server.url("/article")),
+        &Config::default(),
+        &reader,
+    )
+    .expect("the second engine reads the page");
+
+    assert_eq!(result.engine, Engine::Lightpanda);
+    assert_eq!(result.attempts[0].status, AttemptStatus::Failed);
+    assert_eq!(result.attempts[0].peak_rss_bytes, 40 * 1024 * 1024);
+    assert!(
+        result.attempts[0]
+            .detail
+            .as_deref()
+            .unwrap_or_default()
+            .contains("never produced a document")
     );
 }

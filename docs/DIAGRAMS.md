@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 06:30 |
+| **Updated** | 2026-12-20 09:18 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `docs/DIAGRAMS.md` |
 
@@ -136,6 +136,53 @@ graph TB
     ACTS --> OUT[("📋 Matrix or JSON<br/>per step results · peak · duration · diagnostics")]:::input
     PARTIAL --> OUT
     UNSUP --> OUT
+```
+
+## From a page that does not load to a fix
+
+```mermaid
+graph TB
+    classDef input fill:#3b82f6,color:#fff,stroke:#1d4ed8
+    classDef process fill:#8b5cf6,color:#fff,stroke:#7c3aed
+    classDef decision fill:#f59e0b,color:#000,stroke:#d97706
+    classDef ok fill:#10b981,color:#fff,stroke:#059669
+
+    RUN(["📊 A corpus run"]):::input --> NOTPASS{"Page is not a pass"}:::decision
+    NOTPASS --> REASON["Read the reason<br/>it ends with the engine's diagnostics"]:::process
+    REASON --> REF{"Does the reason start<br/>with reference:?"}:::decision
+    REF -->|yes| EXCLUDE["Withdraw the page from the list<br/>note in the file · comment in the issue"]:::process
+    REF -->|no| CLASS{"Class of failure"}:::decision
+    CLASS -->|"bot wall on both sides"| EXCLUDE
+    CLASS -->|"site block"| KNOWN["Accept as a known block"]:::process
+    CLASS -->|"engine defect"| ISSUE["Open an issue in the fork<br/>URL · build · command · error"]:::process
+    ISSUE --> TEST["Write a failing test<br/>in the crate it touches"]:::process
+    TEST --> FIX["Fix it"]:::process
+    FIX --> VALID["Validate: focused nextest<br/>full render nextest · obstacle course 33/33"]:::process
+    VALID --> REMEASURE(["🔁 Run the corpus twice<br/>a change counts when both agree"]):::ok
+    EXCLUDE --> REMEASURE
+    KNOWN --> REMEASURE
+```
+
+## Release and packaging
+
+```mermaid
+graph TB
+    classDef input fill:#3b82f6,color:#fff,stroke:#1d4ed8
+    classDef process fill:#8b5cf6,color:#fff,stroke:#7c3aed
+    classDef ok fill:#10b981,color:#fff,stroke:#059669
+    classDef neutral fill:#6b7280,color:#fff,stroke:#4b5563
+
+    TAG(["🏷️ git tag vX.Y.Z and push"]):::input --> SRC["Source at the tag"]:::process
+    SRC --> BUILD["Build the static binary<br/>x86_64-unknown-linux-musl"]:::process
+    BUILD --> SMOKE["Prove it answers<br/>webdex engines --json"]:::process
+    SMOKE --> TARBALL["Tarball and its SHA-256"]:::process
+    SMOKE --> DEB["Debian package"]:::process
+    SMOKE --> RPM["RPM package"]:::process
+    TARBALL --> RELEASE(["📦 GitHub Release<br/>.tar.gz · .sha256 · .deb · .rpm"]):::ok
+    DEB --> RELEASE
+    RPM --> RELEASE
+    SRC --> IMAGE["Container image build<br/>same tag, another workflow"]:::neutral
+    IMAGE --> SCAN["Trivy scan, non-blocking<br/>nothing is published or deployed"]:::neutral
 ```
 
 ## Glossary

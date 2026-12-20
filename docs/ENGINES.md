@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-19 |
-| **Updated** | 2026-12-20 07:41 |
+| **Updated** | 2026-12-20 09:19 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/ENGINES.md` |
 
@@ -91,13 +91,15 @@ the plan and the fixture are described in
 
 | Engine | Verdict | Steps | Peak | Time |
 | --- | --- | --- | --- | --- |
-| tinybrowser | acts | 11 of 11 | 58 MiB | 1.0 s |
-| Lightpanda | acts | 11 of 11 | 24 MiB | 0.7 s |
-| Obscura | acts | 11 of 11 | 46 MiB | 0.7 s |
-| Chrome headless shell | acts | 11 of 11 | 472 MiB | 2.1 s |
+| tinybrowser | acts | 11 of 11 | 59 MiB | 0.9 s |
+| Lightpanda | acts | 11 of 11 | 25 MiB | 0.7 s |
+| Obscura | acts | 11 of 11 | 46 MiB | 0.8 s |
+| Chrome headless shell | acts | 11 of 11 | 469 MiB | 1.1 s |
 
 The gap between the lightest and the heaviest engine is the reason the router
-exists: the same eleven actions cost 24 MiB on Lightpanda and 472 MiB on Chrome.
+exists: the same eleven actions cost 25 MiB on Lightpanda and 469 MiB on Chrome.
+The peaks move a few mebibytes between runs; these are the figures of the run of
+2026-12-20 that the README shows.
 
 ### Comparing an engine with Chrome on real pages
 

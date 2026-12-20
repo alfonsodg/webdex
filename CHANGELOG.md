@@ -5,16 +5,19 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 07:41 |
+| **Updated** | 2026-12-20 09:18 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `CHANGELOG.md` |
 
 All notable changes to webdex are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). No version has been released yet:
-everything below belongs to the unreleased `0.1.0`.
+[Semantic Versioning](https://semver.org/). The first release is `0.1.0`.
 
 ## Unreleased
+
+Nothing yet.
+
+## 0.1.0 — 2026-12-20
 
 ### Added
 
@@ -50,6 +53,13 @@ everything below belongs to the unreleased `0.1.0`.
   and its healthcheck runs `webdex engines --json`.
 - **`WEBDEX_CHROME_VIRTUAL_TIME_MS`.** A setting for how much virtual time
   Chrome advances before it dumps the DOM, so a page can finish hydrating.
+- **Release packages.** A tag that starts with `v` builds the static binary
+  and publishes a GitHub Release with a `.tar.gz` and its `.sha256`, a `.deb`
+  and an `.rpm`; the workflow is `.github/workflows/release.yml` and it deploys
+  nothing.
+- **Examples and captures in the README.** Every command shows the output it
+  really prints, with three terminal captures produced on the test host, a
+  logo and a badge row.
 
 ### Changed
 
@@ -90,6 +100,9 @@ everything below belongs to the unreleased `0.1.0`.
 
 - **`docs/FAILURE_STRATEGY.md`** records how a page that does not load is
   identified, classified and resolved, with the inventory of one run.
+- **`docs/DIAGRAMS.md`** gains the flow from a page that does not load to a fix
+  and the release and packaging flow; **`docs/INSTALL.md`** explains how to
+  install and verify a package.
 - **`docs/STANDARDS.md`, `docs/DIAGRAMS.md`, `docs/INSTALL.md`,
   `docs/CONFIGURATION.md`, `docs/USER_GUIDE.md` and `docs/PRODUCT_VIEW.md`**
   complete the documentation set; `README.md`, `docs/ARCHITECTURE.md` and

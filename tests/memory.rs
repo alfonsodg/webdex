@@ -5,7 +5,7 @@ use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use webdex::memory::{Watch, process_rss_bytes, tree_rss_bytes};
+use webdex::memory::{process_rss_bytes, tree_rss_bytes, Watch};
 
 #[test]
 fn own_process_has_resident_memory() {
@@ -67,5 +67,24 @@ fn generous_budget_leaves_the_process_alone() {
     assert!(status.success());
     assert!(!watch.budget_exceeded());
     assert!(watch.peak_bytes() > 0, "peak was 0");
+    watch.stop();
+}
+
+#[test]
+fn recorded_sample_counts_towards_the_peak() {
+    let mut child = Command::new("sh")
+        .arg("-c")
+        .arg("sleep 5")
+        .process_group(0)
+        .spawn()
+        .expect("spawn sleep");
+    let pid = child.id();
+    let watch = Watch::start(pid, pid as i32, 512 * 1024 * 1024, Duration::from_secs(10));
+
+    watch.record(7);
+
+    assert!(watch.peak_bytes() >= 7, "peak was {}", watch.peak_bytes());
+    let _ = child.kill();
+    let _ = child.wait();
     watch.stop();
 }

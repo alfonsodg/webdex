@@ -286,6 +286,37 @@ fn an_extra_link_does_not_change_the_comparison() {
 }
 
 #[test]
+fn a_failing_engine_reports_what_it_printed() {
+    let reader = ScriptedReader::new(|engine, _url| match engine {
+        Engine::Obscura => {
+            let mut attempt = output(REFERENCE_HTML, 20, 30);
+            attempt.exit_code = Some(1);
+            attempt.stderr_tail =
+                "TypeError: Cannot read properties of undefined (reading 'get')".to_string();
+            Ok(attempt)
+        }
+        _ => Ok(output(REFERENCE_HTML, 30, 40)),
+    });
+    let options = CorpusOptions {
+        engine: Engine::Obscura,
+        reference: Engine::Chrome,
+        threshold: 0.95,
+        budget_bytes: 512 * 1024 * 1024,
+    };
+
+    let report = corpus::run(
+        &urls(&["https://example.test/page"]),
+        &options,
+        &Config::default(),
+        &reader,
+    );
+
+    let reason = report.results[0].reason.as_deref().unwrap_or_default();
+    assert!(reason.contains("the engine exited with code 1"), "{reason}");
+    assert!(reason.contains("Cannot read properties of undefined"), "{reason}");
+}
+
+#[test]
 fn the_corpus_pins_a_timezone_only_when_the_environment_has_none() {
     assert_eq!(corpus::timezone_to_pin(None), Some("UTC"));
     assert_eq!(

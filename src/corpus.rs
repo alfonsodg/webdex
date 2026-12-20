@@ -16,6 +16,8 @@ use crate::router::PageReader;
 pub const DEFAULT_THRESHOLD: f64 = 0.95;
 /// Time zone a corpus run pins when the environment has none.
 pub const CORPUS_TIMEZONE: &str = "UTC";
+/// How much of an engine's diagnostics the report keeps.
+const DIAGNOSTIC_CHARS: usize = 300;
 /// Default memory budget for one page of a corpus run.
 pub const DEFAULT_BUDGET_MB: u64 = 1024;
 
@@ -184,31 +186,46 @@ fn read_side(
         .read_page(engine, url, cfg, budget_bytes)
         .map_err(|error: Error| error.to_string())?;
     if output.budget_exceeded {
-        return Err("the engine went over the memory budget".to_string());
+        return Err(format!("the engine went over the memory budget{}", diagnostics(&output)));
     }
     if output.timed_out {
-        return Err("the engine hit the time limit".to_string());
+        return Err(format!("the engine hit the time limit{}", diagnostics(&output)));
     }
     if let Some(message) = output.error {
-        return Err(message);
+        return Err(format!("{message}{}", diagnostics(&output)));
     }
     if let Some(code) = output.exit_code
         && code != 0
     {
-        return Err(format!("the engine exited with code {code}"));
+        return Err(format!("the engine exited with code {code}{}", diagnostics(&output)));
     }
     if is_challenge(&output.content.html) {
-        return Err("the engine returned a bot challenge page".to_string());
+        return Err(format!(
+            "the engine returned a bot challenge page{}",
+            diagnostics(&output)
+        ));
     }
     let text = extract::to_comparable_text(&output.content.html);
     if text.trim().is_empty() {
-        return Err("the engine returned no visible text".to_string());
+        return Err(format!("the engine returned no visible text{}", diagnostics(&output)));
     }
     Ok(Side {
         text: normalize(&text),
         peak_rss_bytes: output.peak_rss_bytes,
         ms: output.duration.as_millis() as u64,
     })
+}
+
+/// What the engine printed while it failed, on one bounded line, so a page that
+/// does not load carries its error into the report.
+fn diagnostics(output: &AttemptOutput) -> String {
+    let tail = output.stderr_tail.trim();
+    if tail.is_empty() {
+        return String::new();
+    }
+    let flat = tail.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cut: String = flat.chars().take(DIAGNOSTIC_CHARS).collect();
+    format!(": {cut}")
 }
 
 /// Lowercases the text and collapses every run of whitespace into one space.

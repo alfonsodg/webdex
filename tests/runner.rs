@@ -4,8 +4,8 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use common::{TempDir, program_exists, write_script};
-use webdex::runner::{CommandSpec, run};
+use common::{program_exists, write_script, TempDir};
+use webdex::runner::{run, CommandSpec};
 
 const GENEROUS: u64 = 256 * 1024 * 1024;
 
@@ -15,7 +15,7 @@ fn captures_stdout_stderr_and_exit_code() {
     let script = write_script(
         tmp.path(),
         "ok.sh",
-        "echo '<html><body>hi</body></html>'\necho 'diagnostic line' >&2",
+        "sleep 0.06\necho '<html><body>hi</body></html>'\necho 'diagnostic line' >&2",
     );
     let spec = CommandSpec::new(script.to_string_lossy().into_owned()).arg("--flag");
 

@@ -5,7 +5,7 @@ mod common;
 use std::path::Path;
 use std::time::Duration;
 
-use common::{TempDir, program_exists, write_script};
+use common::{program_exists, write_script, TempDir};
 use webdex::classify::Engine;
 use webdex::config::Config;
 use webdex::engines::read_page;
@@ -26,7 +26,11 @@ fn config_with(engine: Engine, script: &Path) -> Config {
 }
 
 fn echoing_script(dir: &Path, name: &str) -> std::path::PathBuf {
-    write_script(dir, name, &format!("echo \"$@\" >&2\nprintf '%s' '{PAGE}'"))
+    write_script(
+        dir,
+        name,
+        &format!("sleep 0.06\necho \"$@\" >&2\nprintf '%s' '{PAGE}'"),
+    )
 }
 
 #[test]

@@ -3,7 +3,7 @@
 use std::io::{BufRead, BufReader, Read};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -114,6 +114,7 @@ impl Monitored {
         let stdout_pump = pump(stdout, Some(stdout_sender));
         let stderr_pump = pump(stderr, None);
         let watch = Watch::start(pid, pid as i32, budget_bytes, WATCH_INTERVAL);
+        watch.record(crate::memory::tree_rss_bytes(pid));
 
         Ok(Monitored {
             child,
@@ -181,6 +182,8 @@ impl Monitored {
 
         // Stragglers in the group would keep the pipes open.
         self.kill_group();
+        self.watch
+            .record(crate::memory::tree_rss_bytes(self.child.id()));
         let budget_exceeded = self.watch.budget_exceeded();
         let peak_rss_bytes = self.watch.stop();
         let stdout = join_with_timeout(self.stdout_pump.take(), DRAIN_TIMEOUT);

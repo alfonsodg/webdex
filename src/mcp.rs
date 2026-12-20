@@ -17,8 +17,7 @@ use crate::error::Error;
 use crate::router::{self, OutputFormat, ReadRequest};
 
 /// What a client sees when it connects.
-const INSTRUCTIONS: &str =
-    "Read a web page with the lightest headless engine that can handle it. Call read_page with the URL; the result carries the page content and a JSON block with the engine used, every attempt, peak memory and elapsed time.";
+const INSTRUCTIONS: &str = "Read a web page with the lightest headless engine that can handle it. Call read_page with the URL; the result carries the page content and a JSON block with the engine used, every attempt, peak memory and elapsed time.";
 
 /// Arguments of the `read_page` tool.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

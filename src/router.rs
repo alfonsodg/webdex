@@ -1,15 +1,20 @@
 //! The router: probe, choose, attempt, escalate once, report.
 
 use std::fmt;
-use std::time::Duration;
+use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
-use crate::classify::{Engine, Reason};
+use crate::classify::{self, Decision, Engine, Reason};
 use crate::config::Config;
 use crate::engines::{self, AttemptOutput};
 use crate::error::Error;
-use crate::probe::{self, Probe, Signals};
+use crate::extract;
+use crate::judge::{failure_message, judge, render, validate_url};
+use crate::probe::{self, Signals};
+
+/// The chosen engine plus one retry on the next heavier engine.
+const MAX_ATTEMPTS: usize = 2;
 
 /// Shape of the content the caller wants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -146,13 +151,127 @@ pub fn read_with(
     cfg: &Config,
     reader: &dyn PageReader,
 ) -> Result<ReadResult, ReadFailure> {
-    let _ = (
-        req,
-        cfg,
-        reader,
-        probe::analyze,
-        Duration::from_secs(0),
-        Probe::default(),
-    );
-    unimplemented!("TODO: probe, choose, attempt, escalate once, validate, report")
+    let started = Instant::now();
+    let budget_bytes = req.max_memory_bytes.unwrap_or(cfg.max_memory_bytes);
+
+    if let Err(message) = validate_url(&req.url) {
+        return Err(ReadFailure {
+            message,
+            attempts: Vec::new(),
+            budget_bytes,
+            probe: ProbeSummary::default(),
+        });
+    }
+
+    let (summary, decision) = decide(req, cfg);
+    let probe_text_len = summary.signals.text_len;
+    let mut attempts = Vec::new();
+    let mut engine = decision.engine;
+    let mut reason = decision.reason;
+
+    for _ in 0..MAX_ATTEMPTS {
+        let attempt_started = Instant::now();
+        let outcome = reader.read_page(engine, &req.url, cfg, budget_bytes);
+        let duration_ms = attempt_started.elapsed().as_millis() as u64;
+
+        let (status, detail, output) = match outcome {
+            Ok(output) => {
+                let (status, detail) = judge(&output, probe_text_len, budget_bytes);
+                (status, detail, Some(output))
+            }
+            Err(error) => (AttemptStatus::Failed, Some(error.to_string()), None),
+        };
+        attempts.push(Attempt {
+            engine,
+            reason,
+            status,
+            detail,
+            peak_rss_bytes: output.as_ref().map_or(0, |output| output.peak_rss_bytes),
+            duration_ms,
+        });
+
+        if status == AttemptStatus::Ok {
+            let output = output.expect("an accepted attempt always has output");
+            return Ok(ReadResult {
+                url: req.url.clone(),
+                final_url: output.content.final_url,
+                title: output
+                    .content
+                    .title
+                    .or_else(|| extract::title(&output.content.html)),
+                content: render(&output.content.html, req.format),
+                engine,
+                attempts,
+                peak_rss_bytes: output.peak_rss_bytes,
+                duration_ms: started.elapsed().as_millis() as u64,
+                budget_bytes,
+                probe: summary,
+            });
+        }
+
+        if req.engine.is_some() {
+            break;
+        }
+        match engine.heavier() {
+            Some(next) => {
+                engine = next;
+                reason = Reason::Escalated;
+            }
+            None => break,
+        }
+    }
+
+    Err(ReadFailure {
+        message: failure_message(&attempts, budget_bytes),
+        attempts,
+        budget_bytes,
+        probe: summary,
+    })
+}
+
+/// Everything about a read except the content, as pretty JSON.
+pub fn metadata_json(result: &ReadResult) -> String {
+    let mut value = serde_json::to_value(result).unwrap_or(serde_json::Value::Null);
+    if let Some(object) = value.as_object_mut() {
+        object.remove("content");
+    }
+    serde_json::to_string_pretty(&value).unwrap_or_default()
+}
+
+/// The whole read, content included, as pretty JSON.
+pub fn full_json(result: &ReadResult) -> String {
+    serde_json::to_string_pretty(result).unwrap_or_default()
+}
+
+/// A failed read, with every attempt, as pretty JSON.
+pub fn failure_json(failure: &ReadFailure) -> String {
+    serde_json::to_string_pretty(failure).unwrap_or_default()
+}
+
+/// Probes the page and picks the first engine, unless the caller forced one.
+fn decide(req: &ReadRequest, cfg: &Config) -> (ProbeSummary, Decision) {
+    if let Some(engine) = req.engine {
+        let summary = ProbeSummary {
+            ok: false,
+            status: None,
+            error: Some("probe skipped: the engine was forced".to_string()),
+            signals: Signals::default(),
+        };
+        return (
+            summary,
+            Decision {
+                engine,
+                reason: Reason::Forced,
+            },
+        );
+    }
+    let probe = probe::probe(&req.url, cfg);
+    let summary = ProbeSummary {
+        ok: probe.ok,
+        status: probe.status,
+        error: probe.error,
+        signals: probe.signals.clone(),
+    };
+    let decision = classify::choose(&probe.signals, probe.ok);
+    (summary, decision)
 }

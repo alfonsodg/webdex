@@ -205,7 +205,7 @@ fn serve_cdp(stream: TcpStream, handler: CdpHandler) {
             Err(_) => return,
         };
         let text = match message {
-            tungstenite::Message::Text(text) => text.to_string(),
+            tungstenite::Message::Text(text) => text.as_str().to_string(),
             tungstenite::Message::Close(_) => return,
             _ => continue,
         };

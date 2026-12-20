@@ -79,6 +79,38 @@ pub struct Decision {
 }
 
 /// Chooses the first engine from the probe signals.
+///
+/// A probe that could not read the page means the light engines may hit a bot
+/// wall or an error page, so the most tolerant light engine goes first. When
+/// the probe worked, the most demanding signal wins: exotic APIs, then bot
+/// protection, then JavaScript, and the lightest engine for everything else.
 pub fn choose(signals: &Signals, probe_ok: bool) -> Decision {
-    unimplemented!("TODO: classification rules")
+    if !probe_ok {
+        return Decision {
+            engine: Engine::Obscura,
+            reason: Reason::ProbeFailed,
+        };
+    }
+    if signals.exotic_apis {
+        return Decision {
+            engine: Engine::Chrome,
+            reason: Reason::ExoticApis,
+        };
+    }
+    if signals.bot_protection {
+        return Decision {
+            engine: Engine::Obscura,
+            reason: Reason::BotProtected,
+        };
+    }
+    if signals.needs_javascript {
+        return Decision {
+            engine: Engine::Lightpanda,
+            reason: Reason::NeedsJavaScript,
+        };
+    }
+    Decision {
+        engine: Engine::Tinybrowser,
+        reason: Reason::Static,
+    }
 }

@@ -3,7 +3,7 @@
 pub mod cli;
 pub mod tinybrowser;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::classify::Engine;
@@ -45,10 +45,24 @@ pub fn read_page(
     cfg: &Config,
     budget_bytes: u64,
 ) -> Result<AttemptOutput, Error> {
-    unimplemented!("TODO: dispatch to the adapter of the engine")
+    match engine {
+        Engine::Tinybrowser => tinybrowser::read_tinybrowser(url, cfg, budget_bytes),
+        Engine::Lightpanda => cli::read_lightpanda(url, cfg, budget_bytes),
+        Engine::Obscura => cli::read_obscura(url, cfg, budget_bytes),
+        Engine::Chrome => cli::read_chrome(url, cfg, budget_bytes),
+    }
 }
 
-/// Resolves the program configured for an engine, looking it up in `PATH`.
+/// Resolves the program configured for an engine: an explicit path is used as
+/// is, a bare name is looked up in `PATH`.
 pub fn resolve_binary(cfg: &Config, engine: Engine) -> Option<PathBuf> {
-    unimplemented!("TODO: env override, absolute path or PATH lookup")
+    let program = cfg.binary_for(engine);
+    let path = Path::new(program);
+    if path.is_absolute() || program.contains('/') {
+        return path.is_file().then(|| path.to_path_buf());
+    }
+    let search_path = std::env::var_os("PATH")?;
+    std::env::split_paths(&search_path)
+        .map(|directory| directory.join(program))
+        .find(|candidate| candidate.is_file())
 }

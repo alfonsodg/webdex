@@ -2,14 +2,17 @@
 
 use std::sync::Arc;
 
+use rmcp::ServiceExt;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, ErrorData};
 use rmcp::{ServerHandler, tool, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use crate::classify::Engine;
 use crate::config::Config;
 use crate::error::Error;
+use crate::router::{self, OutputFormat, ReadRequest};
 
 /// Arguments of the `read_page` tool.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -51,13 +54,74 @@ impl WebdexServer {
         &self,
         Parameters(args): Parameters<ReadPageArgs>,
     ) -> Result<CallToolResult, ErrorData> {
-        let _ = (&self.cfg, &args, ContentBlock::text(String::new()));
-        unimplemented!("TODO: run the router in spawn_blocking and build the result")
+        let cfg = Arc::clone(&self.cfg);
+        tokio::task::spawn_blocking(move || run_tool(&args, &cfg))
+            .await
+            .map_err(|error| {
+                ErrorData::internal_error(format!("the page worker failed: {error}"), None)
+            })
     }
+}
+
+/// Runs the router and turns its outcome into a tool result.
+fn run_tool(args: &ReadPageArgs, cfg: &Config) -> CallToolResult {
+    let engine = match args.engine.as_deref() {
+        Some(name) => match Engine::parse(name) {
+            Some(engine) => Some(engine),
+            None => {
+                return tool_error(&format!(
+                    "unknown engine '{name}': use tinybrowser, lightpanda, obscura or chrome"
+                ));
+            }
+        },
+        None => None,
+    };
+    let format = match args.format.as_deref() {
+        Some(name) => match OutputFormat::parse(name) {
+            Some(format) => format,
+            None => {
+                return tool_error(&format!("unknown format '{name}': use text, markdown or json"));
+            }
+        },
+        None => OutputFormat::Text,
+    };
+    let request = ReadRequest {
+        url: args.url.clone(),
+        engine,
+        format,
+        max_memory_bytes: args.max_memory_mb.map(|mb| mb.saturating_mul(1024 * 1024)),
+    };
+
+    match router::read(&request, cfg) {
+        Ok(result) => {
+            let body = if format == OutputFormat::Json {
+                router::full_json(&result)
+            } else {
+                result.content.clone()
+            };
+            CallToolResult::success(vec![
+                ContentBlock::text(body),
+                ContentBlock::text(router::metadata_json(&result)),
+            ])
+        }
+        Err(failure) => tool_error(&router::failure_json(&failure)),
+    }
+}
+
+/// A tool result the caller sees as a failure, with the reason in plain text.
+fn tool_error(message: &str) -> CallToolResult {
+    CallToolResult::error(vec![ContentBlock::text(message.to_string())])
 }
 
 /// Serves the MCP protocol over stdin and stdout until the client closes them.
 pub async fn serve_stdio(cfg: Config) -> Result<(), Error> {
-    let _ = WebdexServer::new(cfg);
-    unimplemented!("TODO: serve(stdio()) and wait")
+    let service = WebdexServer::new(cfg)
+        .serve(rmcp::transport::io::stdio())
+        .await
+        .map_err(|error| Error::Cdp(format!("the MCP server could not start: {error}")))?;
+    service
+        .waiting()
+        .await
+        .map_err(|error| Error::Cdp(format!("the MCP server stopped with an error: {error}")))?;
+    Ok(())
 }

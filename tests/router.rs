@@ -1,87 +1,18 @@
 //! The router: choose, attempt, escalate once, report.
 
 mod common;
-
-use std::sync::Mutex;
-use std::time::Duration;
+mod router_support;
 
 use common::{FixtureServer, STATIC_PAGE};
+use router_support::{breached_output, ok_output, request, FakeReader};
 use webdex::classify::{Engine, Reason};
 use webdex::config::Config;
-use webdex::engines::{AttemptOutput, PageContent};
 use webdex::error::Error;
-use webdex::router::{read_with, AttemptStatus, OutputFormat, PageReader, ReadRequest};
+use webdex::router::{read_with, AttemptStatus, OutputFormat};
 
 const CHALLENGE_PAGE: &str = "<html><head><title>Just a moment...</title></head><body><div id=\"cf-chl-bypass\"></div><p>Enable JavaScript and cookies to continue</p></body></html>";
 const EXOTIC_PAGE: &str =
     "<html><body><script>const socket = new WebSocket('wss://example.test/live');</script></body></html>";
-
-struct FakeReader {
-    calls: Mutex<Vec<(Engine, u64)>>,
-    behaviour: Box<dyn Fn(Engine) -> Result<AttemptOutput, Error> + Send + Sync>,
-}
-
-impl FakeReader {
-    fn new(
-        behaviour: impl Fn(Engine) -> Result<AttemptOutput, Error> + Send + Sync + 'static,
-    ) -> Self {
-        Self {
-            calls: Mutex::new(Vec::new()),
-            behaviour: Box::new(behaviour),
-        }
-    }
-
-    fn calls(&self) -> Vec<(Engine, u64)> {
-        self.calls.lock().expect("calls lock").clone()
-    }
-}
-
-impl PageReader for FakeReader {
-    fn read_page(
-        &self,
-        engine: Engine,
-        _url: &str,
-        _cfg: &Config,
-        budget_bytes: u64,
-    ) -> Result<AttemptOutput, Error> {
-        self.calls
-            .lock()
-            .expect("calls lock")
-            .push((engine, budget_bytes));
-        (self.behaviour)(engine)
-    }
-}
-
-fn ok_output(html: &str) -> AttemptOutput {
-    AttemptOutput {
-        content: PageContent {
-            html: html.to_string(),
-            title: None,
-            final_url: None,
-        },
-        peak_rss_bytes: 12 * 1024 * 1024,
-        duration: Duration::from_millis(5),
-        ..AttemptOutput::default()
-    }
-}
-
-fn breached_output() -> AttemptOutput {
-    AttemptOutput {
-        budget_exceeded: true,
-        peak_rss_bytes: 300 * 1024 * 1024,
-        duration: Duration::from_millis(50),
-        ..AttemptOutput::default()
-    }
-}
-
-fn request(url: &str) -> ReadRequest {
-    ReadRequest {
-        url: url.to_string(),
-        engine: None,
-        format: OutputFormat::Text,
-        max_memory_bytes: None,
-    }
-}
 
 #[test]
 fn static_page_goes_to_the_lightest_engine() {
@@ -289,14 +220,14 @@ fn chrome_has_no_heavier_engine_to_retry_with() {
 #[test]
 fn markdown_format_is_rendered_from_the_html() {
     let server = FixtureServer::start(STATIC_PAGE);
-    let reader = FakeReader::new(|_engine| Ok(ok_output("<h1>Heading</h1><p>Body text</p>")));
+    let reader = FakeReader::new(|_engine| Ok(ok_output(STATIC_PAGE)));
     let mut req = request(&server.url("/article"));
     req.format = OutputFormat::Markdown;
 
     let result = read_with(&req, &Config::default(), &reader).expect("the page is read");
 
     assert!(
-        result.content.contains("# Heading"),
+        result.content.contains("# Static heading"),
         "content was {}",
         result.content
     );

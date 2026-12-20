@@ -1,0 +1,129 @@
+//! Deciding whether an attempt produced a usable page, and how to render it.
+
+use crate::engines::AttemptOutput;
+use crate::extract;
+use crate::router::{Attempt, AttemptStatus, OutputFormat};
+
+/// A rendered page with less than a tenth of the probe's text looks broken.
+const COLLAPSE_RATIO: usize = 10;
+/// The probe must have seen at least this much text for the collapse check.
+const COLLAPSE_MIN_PROBE_TEXT: usize = 200;
+/// Markers of a bot challenge in a rendered document.
+const CHALLENGE_MARKERS: [&str; 6] = [
+    "cf-chl-bypass",
+    "challenge-platform",
+    "g-recaptcha",
+    "hcaptcha",
+    "datadome",
+    "enable javascript and cookies to continue",
+];
+
+/// Decides whether an attempt produced a usable page.
+pub fn judge(
+    output: &AttemptOutput,
+    probe_text_len: usize,
+    budget_bytes: u64,
+) -> (AttemptStatus, Option<String>) {
+    if output.budget_exceeded {
+        let detail = format!(
+            "exceeded the memory budget: peak {} of {}",
+            mib(output.peak_rss_bytes),
+            mib(budget_bytes)
+        );
+        return (AttemptStatus::BudgetExceeded, Some(detail));
+    }
+    if output.timed_out {
+        return (
+            AttemptStatus::TimedOut,
+            Some("the engine hit the time limit".to_string()),
+        );
+    }
+    if let Some(code) = output.exit_code {
+        if code != 0 {
+            let detail = if output.stderr_tail.is_empty() {
+                format!("the engine exited with code {code}")
+            } else {
+                format!("the engine exited with code {code}: {}", output.stderr_tail)
+            };
+            return (AttemptStatus::Failed, Some(detail));
+        }
+    }
+    let html = &output.content.html;
+    if html.trim().is_empty() {
+        return (
+            AttemptStatus::Unusable,
+            Some("the engine returned no document".to_string()),
+        );
+    }
+    let lower = html.to_ascii_lowercase();
+    if CHALLENGE_MARKERS
+        .iter()
+        .any(|marker| lower.contains(marker))
+    {
+        return (
+            AttemptStatus::Unusable,
+            Some("the engine returned a bot challenge page".to_string()),
+        );
+    }
+    let text = extract::to_text(html);
+    if text.trim().is_empty() {
+        return (
+            AttemptStatus::Unusable,
+            Some("the document has no visible text".to_string()),
+        );
+    }
+    if probe_text_len >= COLLAPSE_MIN_PROBE_TEXT && text.len() < probe_text_len / COLLAPSE_RATIO {
+        let detail = format!(
+            "the rendered text collapsed to {} characters of the {} the probe saw",
+            text.len(),
+            probe_text_len
+        );
+        return (AttemptStatus::Unusable, Some(detail));
+    }
+    (AttemptStatus::Ok, None)
+}
+
+/// Renders the document in the shape the caller asked for. JSON is assembled
+/// by the caller from the whole result, so it carries the text here.
+pub fn render(html: &str, format: OutputFormat) -> String {
+    match format {
+        OutputFormat::Markdown => extract::to_markdown(html),
+        OutputFormat::Text | OutputFormat::Json => extract::to_text(html),
+    }
+}
+
+/// Only http and https pages can be read.
+pub fn validate_url(url: &str) -> Result<(), String> {
+    let parsed = url::Url::parse(url).map_err(|error| format!("invalid URL: {error}"))?;
+    match parsed.scheme() {
+        "http" | "https" => Ok(()),
+        other => Err(format!("unsupported URL scheme: {other}")),
+    }
+}
+
+/// One line per attempt, so the reason for the failure is visible.
+pub fn failure_message(attempts: &[Attempt], budget_bytes: u64) -> String {
+    if attempts.is_empty() {
+        return "the page could not be read".to_string();
+    }
+    let parts: Vec<String> = attempts
+        .iter()
+        .map(|attempt| {
+            format!(
+                "{} {}",
+                attempt.engine.name(),
+                attempt.detail.as_deref().unwrap_or("failed")
+            )
+        })
+        .collect();
+    format!(
+        "no engine could read the page (budget {}): {}",
+        mib(budget_bytes),
+        parts.join("; ")
+    )
+}
+
+/// Bytes as whole mebibytes.
+fn mib(bytes: u64) -> String {
+    format!("{} MiB", bytes / (1024 * 1024))
+}

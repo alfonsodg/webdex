@@ -211,6 +211,42 @@ fn a_challenge_page_is_an_engine_error() {
 }
 
 #[test]
+fn a_blocked_reference_excludes_the_page() {
+    let reader = ScriptedReader::new(|engine, _url| match engine {
+        Engine::Chrome => Ok(output(
+            "<html><head><title>403 Forbidden</title></head><body><h1>403 Forbidden</h1></body></html>",
+            30,
+            40,
+        )),
+        _ => Ok(output(REFERENCE_HTML, 20, 30)),
+    });
+    let options = CorpusOptions {
+        engine: Engine::Obscura,
+        reference: Engine::Chrome,
+        threshold: 0.95,
+        budget_bytes: 512 * 1024 * 1024,
+    };
+
+    let report = corpus::run(
+        &urls(&["https://example.test/page"]),
+        &options,
+        &Config::default(),
+        &reader,
+    );
+
+    assert_eq!(report.results[0].status, PageStatus::ReferenceError);
+    assert!(
+        report.results[0]
+            .reason
+            .as_deref()
+            .unwrap_or_default()
+            .starts_with("reference:")
+    );
+    assert_eq!(report.excluded, 1);
+    assert_eq!(report.compared, 0);
+}
+
+#[test]
 fn a_non_zero_exit_is_an_engine_error() {
     let reader = ScriptedReader::new(|engine, _url| match engine {
         Engine::Obscura => {

@@ -17,13 +17,45 @@ const CHALLENGE_MARKERS: [&str; 6] = [
     "datadome",
     "enable javascript and cookies to continue",
 ];
+/// A document with less visible text than this is short enough to be an
+/// interstitial rather than an article that happens to mention one.
+const BLOCK_PAGE_MAX_TEXT: usize = 2_000;
+/// Words an interstitial uses to say the request was refused.
+const BLOCK_MARKERS: [&str; 10] = [
+    "403 forbidden",
+    "access denied",
+    "oh noes",
+    "attention required",
+    "are you a robot",
+    "verify you are human",
+    "unusual traffic",
+    "request blocked",
+    "you have been blocked",
+    "bot detection",
+];
 
 /// Whether a rendered document is a bot challenge page.
 pub fn is_challenge(html: &str) -> bool {
+    has_challenge_marker(html) || is_block_text(&extract::to_text(html))
+}
+
+/// Whether the document carries one of the strong challenge markers.
+fn has_challenge_marker(html: &str) -> bool {
     let lower = html.to_ascii_lowercase();
     CHALLENGE_MARKERS
         .iter()
         .any(|marker| lower.contains(marker))
+}
+
+/// Whether a short text says the request was refused. The words are looked for
+/// in the visible text and only count on a short page, so an article about
+/// HTTP 403 stays a page.
+fn is_block_text(text: &str) -> bool {
+    if text.len() >= BLOCK_PAGE_MAX_TEXT {
+        return false;
+    }
+    let lower = text.to_ascii_lowercase();
+    BLOCK_MARKERS.iter().any(|marker| lower.contains(marker))
 }
 
 /// Decides whether an attempt produced a usable page.
@@ -65,13 +97,13 @@ pub fn judge(
         };
         return (AttemptStatus::Unusable, Some(detail));
     }
-    if is_challenge(html) {
+    let text = extract::to_text(html);
+    if has_challenge_marker(html) || is_block_text(&text) {
         return (
             AttemptStatus::Unusable,
             Some("the engine returned a bot challenge page".to_string()),
         );
     }
-    let text = extract::to_text(html);
     if text.trim().is_empty() {
         return (
             AttemptStatus::Unusable,

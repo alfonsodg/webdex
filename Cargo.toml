@@ -35,7 +35,7 @@ read it, measures the memory and the time of the attempt, and escalates once to 
 the next heavier engine when the first one fails or goes over the budget. The \
 engines are separate programs and are not part of this package."""
 assets = [
-  ["target/x86_64-unknown-linux-musl/release/webdex", "usr/bin/", "755"],
+  ["target/release/webdex", "usr/bin/", "755"],
   ["README.md", "usr/share/doc/webdex/", "644"],
   ["LICENSE", "usr/share/doc/webdex/", "644"],
 ]
@@ -46,7 +46,7 @@ summary = "Router that picks the lightest headless browser engine for each page"
 license = "MIT"
 auto-req-prov = "no"
 assets = [
-  { source = "target/x86_64-unknown-linux-musl/release/webdex", dest = "/usr/bin/webdex", mode = "755" },
+  { source = "target/release/webdex", dest = "/usr/bin/webdex", mode = "755" },
   { source = "README.md", dest = "/usr/share/doc/webdex/README.md", mode = "644", config = false },
   { source = "LICENSE", dest = "/usr/share/licenses/webdex/LICENSE", mode = "644", config = false },
 ]

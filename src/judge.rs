@@ -67,7 +67,10 @@ fn is_block_page(html: &str, text: &str) -> bool {
         return false;
     }
     let lower_html = html.to_ascii_lowercase();
-    if WIDGET_MARKERS.iter().any(|marker| lower_html.contains(marker)) {
+    if WIDGET_MARKERS
+        .iter()
+        .any(|marker| lower_html.contains(marker))
+    {
         return true;
     }
     let mut haystack = text.to_ascii_lowercase();

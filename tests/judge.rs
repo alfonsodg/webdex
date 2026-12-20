@@ -46,7 +46,8 @@ fn a_long_page_with_a_captcha_widget_stays_a_page() {
 
 #[test]
 fn a_short_page_with_a_captcha_widget_is_a_challenge() {
-    let html = "<html><body><p>Checking your browser.</p><div class=\"g-recaptcha\"></div></body></html>";
+    let html =
+        "<html><body><p>Checking your browser.</p><div class=\"g-recaptcha\"></div></body></html>";
     assert!(is_challenge(html));
 }
 

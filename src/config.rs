@@ -11,6 +11,8 @@ pub const DEFAULT_MAX_MEMORY_MB: u64 = 256;
 pub const DEFAULT_TIMEOUT_SECS: u64 = 30;
 /// Default wall-clock limit for the HTTP probe, in seconds.
 pub const DEFAULT_PROBE_TIMEOUT_SECS: u64 = 10;
+/// Default virtual time Chrome advances before dumping the DOM, in milliseconds.
+pub const DEFAULT_CHROME_VIRTUAL_TIME_MS: u64 = 5_000;
 /// Default User-Agent of the probe. Override it with `WEBDEX_USER_AGENT`.
 pub const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
 
@@ -39,6 +41,10 @@ pub struct Config {
     pub allow_private_network: bool,
     /// Extra arguments appended to the Chrome command line (`WEBDEX_CHROME_ARGS`).
     pub chrome_args: Vec<String>,
+    /// Virtual time Chrome advances before dumping the DOM, in milliseconds
+    /// (`WEBDEX_CHROME_VIRTUAL_TIME_MS`). A longer budget lets the page finish
+    /// hydrating before the DOM is dumped.
+    pub chrome_virtual_time_ms: u64,
     /// Directory for throwaway engine state (`WEBDEX_TMPDIR`).
     pub tmp_dir: PathBuf,
 }
@@ -77,6 +83,9 @@ impl Config {
             cfg.chrome_args
                 .extend(value.split_whitespace().map(str::to_string));
         }
+        if let Some(milliseconds) = env_u64("WEBDEX_CHROME_VIRTUAL_TIME_MS") {
+            cfg.chrome_virtual_time_ms = milliseconds;
+        }
         if let Some(value) = env_string("WEBDEX_TMPDIR") {
             cfg.tmp_dir = PathBuf::from(value);
         }
@@ -107,6 +116,7 @@ impl Default for Config {
             user_agent: DEFAULT_USER_AGENT.to_string(),
             allow_private_network: false,
             chrome_args: Vec::new(),
+            chrome_virtual_time_ms: DEFAULT_CHROME_VIRTUAL_TIME_MS,
             tmp_dir: std::env::temp_dir(),
         }
     }

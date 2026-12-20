@@ -1,0 +1,69 @@
+name: container
+
+# An image is built only when a tag is pushed: a labeled build tag
+# (`<type>-<issue>-<n>`, for example `feat-2-1`) or a release tag (`v*`).
+# A plain push and a pull request never build, and this workflow only builds
+# and scans: it never publishes the image and never starts it anywhere.
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'feat-*-*'
+      - 'fix-*-*'
+      - 'docs-*-*'
+      - 'test-*-*'
+      - 'refactor-*-*'
+      - 'chore-*-*'
+      - 'hotfix-*-*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          provenance: false
+          tags: webdex:${{ github.ref_name }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Save the image for the scan job
+        run: docker save webdex:${{ github.ref_name }} | gzip -1 > image.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: webdex-image
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  trivy:
+    name: trivy image scan (non-blocking)
+    runs-on: ubuntu-latest
+    needs: build
+    # The scan never blocks the build: its findings become issues, not stoppers.
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: webdex-image
+          path: .
+      - name: Load the image
+        run: docker load -i image.tar.gz
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: webdex:${{ github.ref_name }}
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'

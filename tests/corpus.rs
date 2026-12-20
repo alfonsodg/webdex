@@ -317,6 +317,36 @@ fn a_failing_engine_reports_what_it_printed() {
 }
 
 #[test]
+fn an_engine_error_reports_what_it_printed() {
+    let reader = ScriptedReader::new(|engine, _url| match engine {
+        Engine::Obscura => {
+            let mut attempt = output(REFERENCE_HTML, 20, 30);
+            attempt.error = Some("the engine refused the page".to_string());
+            attempt.stderr_tail = "Navigation failed: net::ERR_CONNECTION_REFUSED".to_string();
+            Ok(attempt)
+        }
+        _ => Ok(output(REFERENCE_HTML, 30, 40)),
+    });
+    let options = CorpusOptions {
+        engine: Engine::Obscura,
+        reference: Engine::Chrome,
+        threshold: 0.95,
+        budget_bytes: 512 * 1024 * 1024,
+    };
+
+    let report = corpus::run(
+        &urls(&["https://example.test/page"]),
+        &options,
+        &Config::default(),
+        &reader,
+    );
+
+    let reason = report.results[0].reason.as_deref().unwrap_or_default();
+    assert!(reason.contains("the engine refused the page"), "{reason}");
+    assert!(reason.contains("ERR_CONNECTION_REFUSED"), "{reason}");
+}
+
+#[test]
 fn the_corpus_pins_a_timezone_only_when_the_environment_has_none() {
     assert_eq!(corpus::timezone_to_pin(None), Some("UTC"));
     assert_eq!(

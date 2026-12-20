@@ -191,7 +191,7 @@ fn read_side(
     if output.timed_out {
         return Err(format!("the engine hit the time limit{}", diagnostics(&output)));
     }
-    if let Some(message) = output.error {
+    if let Some(message) = output.error.clone() {
         return Err(format!("{message}{}", diagnostics(&output)));
     }
     if let Some(code) = output.exit_code

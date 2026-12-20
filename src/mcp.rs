@@ -4,8 +4,10 @@ use std::sync::Arc;
 
 use rmcp::ServiceExt;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{CallToolResult, ContentBlock, ErrorData};
-use rmcp::{tool, tool_router};
+use rmcp::model::{
+    CallToolResult, ContentBlock, ErrorData, Implementation, ServerCapabilities, ServerConfig,
+};
+use rmcp::{ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -13,6 +15,10 @@ use crate::classify::Engine;
 use crate::config::Config;
 use crate::error::Error;
 use crate::router::{self, OutputFormat, ReadRequest};
+
+/// What a client sees when it connects.
+const INSTRUCTIONS: &str =
+    "Read a web page with the lightest headless engine that can handle it. Call read_page with the URL; the result carries the page content and a JSON block with the engine used, every attempt, peak memory and elapsed time.";
 
 /// Arguments of the `read_page` tool.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -43,7 +49,7 @@ impl WebdexServer {
     }
 }
 
-#[tool_router(server_handler)]
+#[tool_router]
 impl WebdexServer {
     /// Reads one page with the lightest engine that can handle it.
     #[tool(
@@ -60,6 +66,17 @@ impl WebdexServer {
             .map_err(|error| {
                 ErrorData::internal_error(format!("the page worker failed: {error}"), None)
             })
+    }
+}
+
+#[tool_handler]
+impl ServerHandler for WebdexServer {
+    fn get_info(&self) -> ServerConfig {
+        let mut config = ServerConfig::default();
+        config.server_info = Implementation::new("webdex", env!("CARGO_PKG_VERSION"));
+        config.capabilities = ServerCapabilities::builder().enable_tools().build();
+        config.instructions = Some(INSTRUCTIONS.to_string());
+        config
     }
 }
 

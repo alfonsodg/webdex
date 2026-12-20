@@ -5,8 +5,8 @@ mod common;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-use common::{FixtureServer, SPA_PAGE, TempDir, write_script};
-use serde_json::{Value, json};
+use common::{write_script, FixtureServer, TempDir, SPA_PAGE};
+use serde_json::{json, Value};
 
 const PAGE: &str = "<html><head><title>MCP fixture</title></head><body><h1>Rendered heading</h1><p>Body text for the agent.</p></body></html>";
 
@@ -66,6 +66,22 @@ fn server_lists_and_calls_read_page() {
     );
     let initialize = reply_with_id(&mut stdout, 1);
     assert_eq!(initialize["result"]["serverInfo"]["name"], "webdex");
+    assert_eq!(
+        initialize["result"]["serverInfo"]["version"],
+        env!("CARGO_PKG_VERSION")
+    );
+    assert!(
+        initialize["result"]["capabilities"]["tools"].is_object(),
+        "the server must advertise tools: {initialize}"
+    );
+    assert!(
+        initialize["result"]["instructions"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("read_page"),
+        "instructions were {:?}",
+        initialize["result"]["instructions"]
+    );
 
     send(
         &mut stdin,

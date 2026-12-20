@@ -8,11 +8,14 @@
 # together, through an issue — never by hand.
 FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS builder
 
-# ureq's default TLS backend pulls aws-lc-sys, which builds with cmake. The
-# rust image ships gcc and make but no cmake.
+# The binary is linked statically against musl so the runtime needs no operating
+# system at all: the first image, on debian:12.15-slim, carried ten findings in
+# the base layer alone. ureq's default TLS backend pulls aws-lc-sys, which
+# builds with cmake, and a static musl link needs the musl C toolchain.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cmake \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends cmake musl-tools \
+    && rm -rf /var/lib/apt/lists/* \
+    && rustup target add x86_64-unknown-linux-musl
 
 WORKDIR /src
 
@@ -24,7 +27,7 @@ COPY Cargo.toml Cargo.lock ./
 RUN mkdir -p src \
     && printf 'fn main() {}\n' > src/main.rs \
     && : > src/lib.rs \
-    && cargo build --release --locked \
+    && cargo build --release --locked --target x86_64-unknown-linux-musl \
     && rm -rf src
 
 # Source last: only this layer and the link step change per commit.
@@ -36,37 +39,38 @@ COPY README.md ./
 # of reusing the placeholder one. The last command fails the build if the
 # result is not a working webdex, and proves the healthcheck command answers.
 RUN find src -name '*.rs' -exec touch {} + \
-    && cargo build --release --locked \
-    && /src/target/release/webdex engines --json > /dev/null
+    && cargo build --release --locked --target x86_64-unknown-linux-musl \
+    && /src/target/x86_64-unknown-linux-musl/release/webdex engines --json > /dev/null
+
+# An empty world-writable directory for the runtime: webdex writes throwaway
+# engine profiles under the system temporary directory.
+RUN install -d -m 1777 /runtime-tmp
 
 # =============================================================================
 # Stage 2 — runtime
 # =============================================================================
-# debian:12.15-slim, pinned by index digest on 2026-12-20; same Debian release
-# as the builder, so the binary meets the same glibc. Change it through an
-# issue — never by hand.
-FROM debian:12.15-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
+# scratch is the empty base: the runtime is the static binary, the trust store
+# and a temporary directory, and nothing else. There is no package to scan and
+# no shell to abuse.
+FROM scratch AS runtime
 
 LABEL org.opencontainers.image.title="webdex" \
       org.opencontainers.image.source="https://github.com/alfonsodg/webdex"
 
-# webdex reads pages over HTTPS and the slim image carries no trust store, so
-# the CA bundle comes from the builder instead of a package installed here.
+# webdex reads pages over HTTPS, so the trust store comes from the builder.
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
-# Dedicated unprivileged account: no home, no login shell.
-RUN groupadd --system --gid 10001 webdex \
-    && useradd --system --uid 10001 --gid webdex --no-create-home \
-       --home-dir /nonexistent --shell /usr/sbin/nologin webdex
+COPY --from=builder /runtime-tmp /tmp
+COPY --from=builder /src/target/x86_64-unknown-linux-musl/release/webdex /usr/local/bin/webdex
 
-COPY --from=builder /src/target/release/webdex /usr/local/bin/webdex
-
-USER 10001:10001
+# Unprivileged numeric account: the runtime has no account database, so the uid
+# is given directly.
+USER 65532:65532
 
 ENTRYPOINT ["/usr/local/bin/webdex"]
 CMD ["mcp"]
 
-# The slim image ships no HTTP client: the probe runs webdex itself, in exec
-# form so it needs no shell. `engines --json` touches no network and exits 0.
+# The runtime ships no HTTP client: the probe runs webdex itself, in exec form
+# so it needs no shell. `engines --json` touches no network and exits 0.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD ["/usr/local/bin/webdex", "engines", "--json"]

@@ -30,6 +30,8 @@ services:
   router: { access: { coder: write, tester: write, reviewer: read, docs: read } }
   mcp: { access: { coder: write, tester: write, reviewer: read, docs: read } }
   engines: { access: { coder: read, tester: write, reviewer: read, docs: read } }
+  corpus: { access: { coder: write, tester: write, reviewer: read, docs: read } }
+  actions: { access: { coder: write, tester: write, reviewer: read, docs: read } }
 
 secrets:
   names: []
@@ -43,13 +45,14 @@ models:
 validation:
   lint: cargo fmt --check && cargo clippy --all-targets -- -D warnings
   test: cargo test
+  e2e: WEBDEX_E2E=1 cargo test --test e2e
   build: cargo build --release
 
 domain:
   kind: software
-  structure: "repositorio único de un binario Rust: src/ con el enrutador, los motores y el servidor MCP; tests/ de integración; docs/"
-  deployment: "sin despliegue: es una herramienta de línea de comandos y un servidor MCP local; las pruebas y mediciones se ejecutan en el host de pruebas indicado en INFRA.md"
-  operations: "issues en GitHub, una rama por issue y pull request a main con GitHub Actions en verde"
+  structure: "repositorio único de un binario Rust: src/ con el enrutador, los motores, el servidor MCP, el arnés de corpus y la sonda de acciones; tests/ de integración y tests/e2e.rs; docs/"
+  deployment: "sin despliegue: es una herramienta de línea de comandos y un servidor MCP local; CI construye una imagen de contenedor al pushear un tag y no la despliega; las pruebas y mediciones se ejecutan en el host de pruebas indicado en INFRA.md"
+  operations: "issues en GitHub, una rama por issue y pull request a main con GitHub Actions en verde; las pruebas E2E (WEBDEX_E2E=1 cargo test --test e2e) corren solo en el host de pruebas, con los motores instalados"
   overrides:
     - rule: "cadena de ramas develop → qa → main y promoción a qa y prod"
       scope: structure

@@ -112,3 +112,27 @@ fn memory_hog_is_killed_and_reported() {
         "the hog ran too long"
     );
 }
+
+#[test]
+fn peak_of_a_fast_process_is_not_missed() {
+    if !program_exists("python3") {
+        eprintln!("skipped: python3 is not available");
+        return;
+    }
+    let tmp = TempDir::new("webdex-runner");
+    let script = write_script(
+        tmp.path(),
+        "quick.sh",
+        "python3 -c 'x = bytearray(60 * 1024 * 1024)'",
+    );
+    let spec = CommandSpec::new(script.to_string_lossy().into_owned());
+
+    let outcome = run(&spec, GENEROUS, Duration::from_secs(30)).expect("run");
+
+    assert_eq!(outcome.exit_code, Some(0));
+    assert!(
+        outcome.peak_rss_bytes >= 60 * 1024 * 1024,
+        "peak was {} bytes, the process allocated 60 MiB and exited at once",
+        outcome.peak_rss_bytes
+    );
+}

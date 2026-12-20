@@ -5,7 +5,9 @@ use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use webdex::memory::{Watch, process_rss_bytes, tree_rss_bytes};
+use webdex::memory::{
+    Watch, process_peak_bytes, process_rss_bytes, tree_peak_bytes, tree_rss_bytes,
+};
 
 #[test]
 fn own_process_has_resident_memory() {
@@ -13,6 +15,13 @@ fn own_process_has_resident_memory() {
     let own = process_rss_bytes(pid);
     assert!(own > 0, "own RSS was {own}");
     assert!(tree_rss_bytes(pid) >= own);
+}
+
+#[test]
+fn peak_is_never_below_the_current_rss() {
+    let pid = std::process::id();
+    assert!(process_peak_bytes(pid) >= process_rss_bytes(pid));
+    assert!(tree_peak_bytes(pid) >= tree_rss_bytes(pid));
 }
 
 #[test]

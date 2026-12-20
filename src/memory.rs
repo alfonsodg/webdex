@@ -26,6 +26,21 @@ pub fn process_rss_bytes(pid: u32) -> u64 {
         .map_or(0, |pages| pages * page_size())
 }
 
+/// Highest resident set size one process reached, in bytes. The kernel keeps
+/// this high-water mark, so a process that grows and exits between two samples
+/// is still measured correctly.
+pub fn process_peak_bytes(pid: u32) -> u64 {
+    let Ok(status) = fs::read_to_string(format!("/proc/{pid}/status")) else {
+        return 0;
+    };
+    status
+        .lines()
+        .find_map(|line| line.strip_prefix("VmHWM:"))
+        .and_then(|value| value.split_whitespace().next())
+        .and_then(|value| value.parse::<u64>().ok())
+        .map_or(0, |kilobytes| kilobytes * 1024)
+}
+
 /// Direct children of a process, read from `/proc/<pid>/task/<tid>/children`.
 /// Falls back to scanning `/proc` when the kernel does not expose that file.
 fn children_of(pid: u32) -> Vec<u32> {
@@ -86,6 +101,18 @@ fn children_by_scan(pid: u32) -> Vec<u32> {
 
 /// Resident set size of a process and all its descendants, in bytes.
 pub fn tree_rss_bytes(root: u32) -> u64 {
+    walk(root, process_rss_bytes)
+}
+
+/// Sum of the peak resident set size of a process and all its descendants, in
+/// bytes. Peaks of different processes may not coincide, so this is an upper
+/// bound of what the tree used at any one moment.
+pub fn tree_peak_bytes(root: u32) -> u64 {
+    walk(root, process_peak_bytes)
+}
+
+/// Adds up `measure` over a process and its descendants.
+fn walk(root: u32, mut measure: impl FnMut(u32) -> u64) -> u64 {
     let mut total = 0;
     let mut seen = HashSet::new();
     let mut pending = vec![root];
@@ -93,7 +120,7 @@ pub fn tree_rss_bytes(root: u32) -> u64 {
         if !seen.insert(pid) {
             continue;
         }
-        total += process_rss_bytes(pid);
+        total += measure(pid);
         pending.extend(children_of(pid));
     }
     total
@@ -101,6 +128,10 @@ pub fn tree_rss_bytes(root: u32) -> u64 {
 
 /// Background sampler that tracks the peak memory of a process tree and kills
 /// the process group when the budget is exceeded.
+///
+/// The peak is the sum of the kernel's high-water mark of every process in the
+/// tree, so a short-lived engine that grows and exits between two samples is
+/// still measured, and the budget is enforced against that upper bound.
 pub struct Watch {
     stop: Arc<AtomicBool>,
     peak: Arc<AtomicU64>,
@@ -122,7 +153,7 @@ impl Watch {
         let handle = thread::spawn(move || {
             let mut killed = false;
             while !stop_flag.load(Ordering::Relaxed) {
-                let rss = tree_rss_bytes(root_pid);
+                let rss = tree_peak_bytes(root_pid);
                 peak_value.fetch_max(rss, Ordering::Relaxed);
                 if !killed && rss > budget_bytes {
                     exceeded_flag.store(true, Ordering::Relaxed);

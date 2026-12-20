@@ -11,7 +11,7 @@ use crate::error::Error;
 use crate::memory::Watch;
 
 /// How often the memory watch samples the process tree.
-const WATCH_INTERVAL: Duration = Duration::from_millis(25);
+const WATCH_INTERVAL: Duration = Duration::from_millis(5);
 /// Upper bound on the output kept per stream, in bytes.
 const MAX_CAPTURE_BYTES: usize = 32 * 1024 * 1024;
 /// How long to wait for the output readers once the process group is gone.
@@ -20,6 +20,8 @@ const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 const SPAWN_RETRIES: usize = 25;
 /// Pause between those retries.
 const SPAWN_RETRY_DELAY: Duration = Duration::from_millis(20);
+/// How often the wait loop looks at the child and its peak memory.
+const WAIT_INTERVAL: Duration = Duration::from_millis(5);
 
 /// A command to run as a child process.
 #[derive(Debug, Clone, Default)]
@@ -115,7 +117,7 @@ impl Monitored {
         let stdout_pump = pump(stdout, Some(stdout_sender));
         let stderr_pump = pump(stderr, None);
         let watch = Watch::start(pid, pid as i32, budget_bytes, WATCH_INTERVAL);
-        watch.record(crate::memory::tree_rss_bytes(pid));
+        watch.record(crate::memory::tree_peak_bytes(pid));
 
         Ok(Monitored {
             child,
@@ -164,6 +166,10 @@ impl Monitored {
         let mut exit_code = None;
 
         loop {
+            // Sample before reaping: a process that just exited is still
+            // readable as a zombie, and its high-water mark is the real peak.
+            self.watch
+                .record(crate::memory::tree_peak_bytes(self.child.id()));
             match self.child.try_wait() {
                 Ok(Some(status)) => {
                     exit_code = status.code();
@@ -178,13 +184,13 @@ impl Monitored {
                 let _ = self.child.wait();
                 break;
             }
-            thread::sleep(Duration::from_millis(10));
+            thread::sleep(WAIT_INTERVAL);
         }
 
         // Stragglers in the group would keep the pipes open.
         self.kill_group();
         self.watch
-            .record(crate::memory::tree_rss_bytes(self.child.id()));
+            .record(crate::memory::tree_peak_bytes(self.child.id()));
         let budget_exceeded = self.watch.budget_exceeded();
         let peak_rss_bytes = self.watch.stop();
         let stdout = join_with_timeout(self.stdout_pump.take(), DRAIN_TIMEOUT);

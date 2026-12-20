@@ -50,10 +50,12 @@ pub fn judge(
     }
     let html = &output.content.html;
     if html.trim().is_empty() {
-        return (
-            AttemptStatus::Unusable,
-            Some("the engine returned no document".to_string()),
-        );
+        let detail = if output.stderr_tail.is_empty() {
+            "the engine returned no document".to_string()
+        } else {
+            format!("the engine returned no document: {}", output.stderr_tail)
+        };
+        return (AttemptStatus::Unusable, Some(detail));
     }
     let lower = html.to_ascii_lowercase();
     if CHALLENGE_MARKERS

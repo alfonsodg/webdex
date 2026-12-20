@@ -286,6 +286,15 @@ fn an_extra_link_does_not_change_the_comparison() {
 }
 
 #[test]
+fn the_corpus_pins_a_timezone_only_when_the_environment_has_none() {
+    assert_eq!(corpus::timezone_to_pin(None), Some("UTC"));
+    assert_eq!(
+        corpus::timezone_to_pin(Some(std::ffi::OsStr::new("America/Lima"))),
+        None
+    );
+}
+
+#[test]
 fn a_non_zero_exit_is_an_engine_error() {
     let reader = ScriptedReader::new(|engine, _url| match engine {
         Engine::Obscura => {

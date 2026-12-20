@@ -14,6 +14,8 @@ use crate::router::PageReader;
 
 /// Default similarity a page must reach to count as a pass.
 pub const DEFAULT_THRESHOLD: f64 = 0.95;
+/// Time zone a corpus run pins when the environment has none.
+pub const CORPUS_TIMEZONE: &str = "UTC";
 /// Default memory budget for one page of a corpus run.
 pub const DEFAULT_BUDGET_MB: u64 = 1024;
 
@@ -294,6 +296,14 @@ fn median(mut values: Vec<u64>) -> u64 {
     }
     values.sort_unstable();
     values[(values.len() - 1) / 2]
+}
+
+/// The time zone a corpus run has to pin, or `None` when the environment
+/// already sets one. Obscura chooses a zone of its own when the environment
+/// has none and Chrome uses the host's, so a date rendered from the local
+/// time would differ between the two engines for no engine reason.
+pub fn timezone_to_pin(current: Option<&std::ffi::OsStr>) -> Option<&'static str> {
+    current.is_none().then_some(CORPUS_TIMEZONE)
 }
 
 /// Reads the URLs of a corpus file: one per line, `#` starts a comment.

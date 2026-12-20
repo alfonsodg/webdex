@@ -244,6 +244,15 @@ fn corpus_command(
             .map(|megabytes| megabytes.saturating_mul(1024 * 1024))
             .unwrap_or(corpus::DEFAULT_BUDGET_MB * 1024 * 1024),
     };
+    if let Some(zone) = corpus::timezone_to_pin(std::env::var_os("TZ").as_deref()) {
+        // SAFETY: the engines are child processes spawned later by the run, and
+        // no other thread exists at this point.
+        unsafe {
+            std::env::set_var("TZ", zone);
+        }
+        eprintln!("webdex: corpus runs both engines with TZ={zone}");
+    }
+
     let result = corpus::run(&urls, &options, cfg, &RealReader);
     eprintln!(
         "webdex: {} pages, {} compared, {} passed, {} failed, {} excluded, pass rate {:.1}%",

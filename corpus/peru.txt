@@ -1,0 +1,72 @@
+# Corpus peruano: portales del Estado, medios, banca, retail, educación y
+# telecomunicaciones. Se mantiene aparte de `urls.txt` para que la línea base
+# general siga siendo comparable. Una URL por línea; `#` empieza un comentario.
+# Se eligieron páginas públicas sin inicio de sesión; los trámites que piden
+# captcha o datos personales quedan fuera.
+
+# Estado: portales y ministerios
+https://www.gob.pe/
+https://www.sunat.gob.pe/
+https://www.gob.pe/sunat
+https://www.gob.pe/mtpe
+https://www.reniec.gob.pe/
+https://www.sunafil.gob.pe/
+https://www.indecopi.gob.pe/
+https://www.sunarp.gob.pe/
+https://www.gob.pe/minsa
+https://www.gob.pe/minedu
+https://www.gob.pe/midis
+https://www.essalud.gob.pe/
+https://www.onp.gob.pe/
+https://www.sis.gob.pe/
+https://www.osiptel.gob.pe/
+https://www.osinergmin.gob.pe/
+https://www.sbs.gob.pe/
+https://www.bcrp.gob.pe/
+https://www.inei.gob.pe/
+https://www.congreso.gob.pe/
+https://www.poderjudicial.gob.pe/
+https://www.mininter.gob.pe/
+https://www.mtc.gob.pe/
+https://www.vivienda.gob.pe/
+https://www.minagri.gob.pe/
+https://www.produce.gob.pe/
+https://www.mincetur.gob.pe/
+
+# Medios
+https://elcomercio.pe/
+https://larepublica.pe/
+https://rpp.pe/
+https://andina.pe/
+https://www.trome.pe/
+https://peru21.pe/
+https://gestion.pe/
+https://www.infobae.com/america/peru/
+
+# Banca y finanzas
+https://www.bcp.com.pe/
+https://interbank.pe/
+https://www.bbva.pe/
+https://www.scotiabank.com.pe/
+
+# Retail y comercio
+https://www.sagafalabella.com.pe/
+https://simple.ripley.com.pe/
+https://www.oechsle.pe/
+https://www.plazavea.com.pe/
+https://www.tottus.com.pe/
+https://www.wong.pe/
+https://www.mercadolibre.com.pe/
+
+# Educación
+https://www.pucp.edu.pe/
+https://www.unmsm.edu.pe/
+https://www.uni.edu.pe/
+https://www.udep.edu.pe/
+https://www.up.edu.pe/
+
+# Telecomunicaciones
+https://www.claro.com.pe/
+https://www.movistar.com.pe/
+https://www.entel.pe/
+https://www.bitel.com.pe/

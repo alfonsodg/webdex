@@ -45,6 +45,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: aur-webdex-bin
+          # .SRCINFO starts with a dot; without this the artifact leaves it out.
+          include-hidden-files: true
           path: |
             packaging/aur/webdex-bin/PKGBUILD
             packaging/aur/webdex-bin/.SRCINFO
@@ -62,13 +64,15 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur_key -o StrictHostKeyChecking=accept-new"
           work="$(mktemp -d)"
           if ! git clone -q ssh://aur@aur.archlinux.org/webdex-bin.git "$work"; then
-            git init -q -b master "$work"
+            git init -q "$work"
             git -C "$work" remote add origin ssh://aur@aur.archlinux.org/webdex-bin.git
           fi
+          # The AUR only accepts pushes to master.
+          git -C "$work" checkout -q -B master
           cp packaging/aur/webdex-bin/PKGBUILD packaging/aur/webdex-bin/.SRCINFO "$work/"
           git -C "$work" add PKGBUILD .SRCINFO
           version="$(grep '^pkgver=' packaging/aur/webdex-bin/PKGBUILD | cut -d= -f2)"
           git -C "$work" -c user.name="webdex release" \
             -c user.email="alfonsodg@users.noreply.github.com" \
             commit -q -m "webdex-bin ${version}"
-          git -C "$work" push origin HEAD
+          git -C "$work" push origin master

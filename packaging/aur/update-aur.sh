@@ -43,14 +43,19 @@ if [ -n "$remote" ]; then
   repo="${work}/aur"
   if ! git clone -q "$remote" "$repo" 2>/dev/null; then
     mkdir -p "$repo"
-    git -C "$repo" init -q -b master
+    git -C "$repo" init -q
     git -C "$repo" remote add origin "$remote"
   fi
+  # The AUR only accepts pushes to master, whatever the default branch is here.
+  git -C "$repo" checkout -q -B master
   cp "${dir}/PKGBUILD" "${dir}/.SRCINFO" "$repo/"
   git -C "$repo" add PKGBUILD .SRCINFO
-  git -C "$repo" -c user.name="webdex release" \
+  # The AUR repository is not one of ours: its .SRCINFO is a required hidden
+  # file, so the hooks of this machine must not judge it.
+  git -C "$repo" -c core.hooksPath=/dev/null \
+    -c user.name="webdex release" \
     -c user.email="alfonsodg@users.noreply.github.com" \
     commit -q -m "webdex-bin ${version}"
-  git -C "$repo" push -q origin HEAD
+  git -C "$repo" push -q origin master
   echo "pushed to ${remote}"
 fi

@@ -1,0 +1,74 @@
+name: aur
+
+# The AUR package follows the releases: when a release is published, the PKGBUILD
+# is pointed at its tarball, the .SRCINFO is regenerated with makepkg in an Arch
+# container and the package is built as a check. The two files are then pushed to
+# the AUR, which needs the maintainer's deploy key in the secret AUR_DEPLOY_KEY;
+# without that secret the workflow stops after uploading the files.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to package (for example v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: update the AUR package
+    runs-on: ubuntu-latest
+    env:
+      HAS_AUR_KEY: ${{ secrets.AUR_DEPLOY_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Point the PKGBUILD at the release
+        run: |
+          packaging/aur/update-aur.sh \
+            "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}"
+
+      - name: Regenerate the .SRCINFO and build the package in Arch
+        run: |
+          docker run --rm -v "$PWD/packaging/aur/webdex-bin:/pkg" -w /pkg archlinux:latest bash -lc '
+            set -e
+            pacman -Sy --noconfirm --needed base-devel >/dev/null
+            useradd -m builder
+            chown -R builder /pkg
+            su builder -c "cd /pkg && makepkg --printsrcinfo > .SRCINFO && makepkg --noconfirm"'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aur-webdex-bin
+          path: |
+            packaging/aur/webdex-bin/PKGBUILD
+            packaging/aur/webdex-bin/.SRCINFO
+            packaging/aur/webdex-bin/*.pkg.tar.zst
+
+      - name: Push the package to the AUR
+        if: env.HAS_AUR_KEY == 'true'
+        env:
+          AUR_DEPLOY_KEY: ${{ secrets.AUR_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$AUR_DEPLOY_KEY" > ~/.ssh/aur_key
+          chmod 600 ~/.ssh/aur_key
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur_key -o StrictHostKeyChecking=accept-new"
+          work="$(mktemp -d)"
+          if ! git clone -q ssh://aur@aur.archlinux.org/webdex-bin.git "$work"; then
+            git init -q -b master "$work"
+            git -C "$work" remote add origin ssh://aur@aur.archlinux.org/webdex-bin.git
+          fi
+          cp packaging/aur/webdex-bin/PKGBUILD packaging/aur/webdex-bin/.SRCINFO "$work/"
+          git -C "$work" add PKGBUILD .SRCINFO
+          version="$(grep '^pkgver=' packaging/aur/webdex-bin/PKGBUILD | cut -d= -f2)"
+          git -C "$work" -c user.name="webdex release" \
+            -c user.email="alfonsodg@users.noreply.github.com" \
+            commit -q -m "webdex-bin ${version}"
+          git -C "$work" push origin HEAD

@@ -5,7 +5,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-20 |
-| **Updated** | 2026-12-20 09:56 |
+| **Updated** | 2026-12-20 10:09 |
 | **Author** | Alfonso de la Guarda Reyes |
 | **Location** | `docs/INSTALL.md` |
 
@@ -36,6 +36,23 @@ sha256sum -c webdex-<version>-x86_64-unknown-linux-musl.tar.gz.sha256
 
 The engines are separate programs and are not inside the packages; see
 [Install the engines](#install-the-engines).
+
+## Arch Linux (AUR)
+
+In plain words: on Arch there is a package that installs the same static binary
+from the release, so an AUR helper does the work.
+
+```bash
+yay -S webdex-bin      # or paru -S webdex-bin
+```
+
+The package is `webdex-bin`: it installs `/usr/bin/webdex`, the README and the
+license, and it declares `provides=('webdex')` and `conflicts=('webdex')`. Its
+`PKGBUILD` lives in `packaging/aur/webdex-bin/` of this repository; the `.SRCINFO`
+is generated with `makepkg --printsrcinfo` and is not versioned here.
+`packaging/aur/update-aur.sh` points the package at a new release, and the
+workflow `.github/workflows/aur.yml` pushes both files to the AUR when the
+maintainer's deploy key is configured as the secret `AUR_DEPLOY_KEY`.
 
 ## Prerequisites
 

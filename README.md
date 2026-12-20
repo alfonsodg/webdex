@@ -17,7 +17,7 @@
 | **Project** | webdex — Router that picks the lightest headless browser engine for each page, under a memory cap |
 | **Version** | v0.1.0 |
 | **Created** | 2026-12-19 |
-| **Updated** | 2026-12-20 09:56 |
+| **Updated** | 2026-12-20 10:09 |
 | **Author** | Alfonso de la Guardia Reyes |
 | **Location** | `README.md` |
 
@@ -84,6 +84,9 @@ sudo rpm -i webdex-0.1.0-1.x86_64.rpm
 # anywhere: the tarball, verified with its checksum
 tar -xzf webdex-0.1.0-x86_64-unknown-linux-musl.tar.gz
 sha256sum -c webdex-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256
+
+# Arch Linux, from the AUR
+yay -S webdex-bin
 ```
 
 Or from the sources:
@@ -281,6 +284,11 @@ GitHub Release with three packages and a checksum: a `.tar.gz` for any Linux
 `x86_64`, a `.deb` and an `.rpm`. The same tag builds the container image.
 Nothing is deployed. The workflow is `.github/workflows/release.yml`, and
 [docs/INSTALL.md](docs/INSTALL.md) explains how to install and verify a package.
+
+Arch users install `webdex-bin` from the AUR; its `PKGBUILD` is in
+`packaging/aur/webdex-bin/`, and `.github/workflows/aur.yml` pushes it to the
+AUR, with the generated `.SRCINFO`, on every release once the maintainer's
+deploy key is configured.
 
 ```bash
 git tag v0.1.0 && git push origin v0.1.0

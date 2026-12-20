@@ -5,3 +5,10 @@ REMOTE.md
 
 # Build cache
 /target
+
+# Lo que genera makepkg al construir el paquete de AUR; el .SRCINFO se crea con
+# `makepkg --printsrcinfo` y solo se versiona en el repositorio del AUR.
+packaging/aur/webdex-bin/.SRCINFO
+packaging/aur/webdex-bin/src/
+packaging/aur/webdex-bin/pkg/
+packaging/aur/webdex-bin/*.pkg.tar.zst

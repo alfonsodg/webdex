@@ -47,7 +47,6 @@ https://www.typescriptlang.org/docs/
 https://tailwindcss.com/docs/installation
 https://getbootstrap.com/docs/5.3/getting-started/introduction/
 https://html.spec.whatwg.org/multipage/
-https://www.w3schools.com/html/
 
 # Noticias (20)
 https://www.bbc.com/news

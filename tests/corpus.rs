@@ -313,7 +313,10 @@ fn a_failing_engine_reports_what_it_printed() {
 
     let reason = report.results[0].reason.as_deref().unwrap_or_default();
     assert!(reason.contains("the engine exited with code 1"), "{reason}");
-    assert!(reason.contains("Cannot read properties of undefined"), "{reason}");
+    assert!(
+        reason.contains("Cannot read properties of undefined"),
+        "{reason}"
+    );
 }
 
 #[test]

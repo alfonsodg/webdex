@@ -320,6 +320,38 @@ fn a_failing_engine_reports_what_it_printed() {
 }
 
 #[test]
+fn a_timed_out_engine_reports_what_it_printed() {
+    let reader = ScriptedReader::new(|engine, _url| match engine {
+        Engine::Obscura => {
+            let mut attempt = output(REFERENCE_HTML, 20, 30);
+            attempt.timed_out = true;
+            attempt.stderr_tail =
+                "script deadline reached with load-delaying dynamic scripts still pending"
+                    .to_string();
+            Ok(attempt)
+        }
+        _ => Ok(output(REFERENCE_HTML, 30, 40)),
+    });
+    let options = CorpusOptions {
+        engine: Engine::Obscura,
+        reference: Engine::Chrome,
+        threshold: 0.95,
+        budget_bytes: 512 * 1024 * 1024,
+    };
+
+    let report = corpus::run(
+        &urls(&["https://example.test/page"]),
+        &options,
+        &Config::default(),
+        &reader,
+    );
+
+    let reason = report.results[0].reason.as_deref().unwrap_or_default();
+    assert!(reason.contains("hit the time limit"), "{reason}");
+    assert!(reason.contains("script deadline reached"), "{reason}");
+}
+
+#[test]
 fn a_page_without_visible_text_reports_what_it_printed() {
     let reader = ScriptedReader::new(|engine, _url| match engine {
         Engine::Obscura => {

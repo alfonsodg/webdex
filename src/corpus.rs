@@ -186,10 +186,16 @@ fn read_side(
         .read_page(engine, url, cfg, budget_bytes)
         .map_err(|error: Error| error.to_string())?;
     if output.budget_exceeded {
-        return Err(format!("the engine went over the memory budget{}", diagnostics(&output)));
+        return Err(format!(
+            "the engine went over the memory budget{}",
+            diagnostics(&output)
+        ));
     }
     if output.timed_out {
-        return Err(format!("the engine hit the time limit{}", diagnostics(&output)));
+        return Err(format!(
+            "the engine hit the time limit{}",
+            diagnostics(&output)
+        ));
     }
     if let Some(message) = output.error.clone() {
         return Err(format!("{message}{}", diagnostics(&output)));
@@ -197,7 +203,10 @@ fn read_side(
     if let Some(code) = output.exit_code
         && code != 0
     {
-        return Err(format!("the engine exited with code {code}{}", diagnostics(&output)));
+        return Err(format!(
+            "the engine exited with code {code}{}",
+            diagnostics(&output)
+        ));
     }
     if is_challenge(&output.content.html) {
         return Err(format!(

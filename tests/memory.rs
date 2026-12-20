@@ -5,7 +5,7 @@ use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use webdex::memory::{process_rss_bytes, tree_rss_bytes, Watch};
+use webdex::memory::{Watch, process_rss_bytes, tree_rss_bytes};
 
 #[test]
 fn own_process_has_resident_memory() {
@@ -19,6 +19,26 @@ fn own_process_has_resident_memory() {
 fn unknown_process_reports_zero() {
     assert_eq!(process_rss_bytes(u32::MAX), 0);
     assert_eq!(tree_rss_bytes(u32::MAX), 0);
+}
+
+#[test]
+fn tree_includes_descendants() {
+    let mut child = Command::new("sh")
+        .arg("-c")
+        .arg("sleep 2 & sleep 2")
+        .process_group(0)
+        .spawn()
+        .expect("spawn shell with a background child");
+    let pid = child.id();
+    thread::sleep(Duration::from_millis(300));
+
+    let own = process_rss_bytes(pid);
+    let tree = tree_rss_bytes(pid);
+
+    assert!(own > 0, "the shell should be alive");
+    assert!(tree > own, "tree {tree} should exceed the parent {own}");
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 #[test]
